@@ -316,10 +316,14 @@ section in `AGENTS.md` for the doctest setup.
      actually on crates.io, `cargo publish --dry-run` fails exactly the way a
      real publish would. Only tier 1 gets a meaningful rehearsal.
 
-## Docs deployment
+## Homepage and guide
 
-`docs.yml` deploys the mdBook site to **GitHub Pages** on every `main` push
-that touches `docs/**`. Pages must be enabled once (Settings → Pages → Source:
-"GitHub Actions") — and GitHub only serves Pages from a **private** repo on a
-paid plan, so until the repo goes public (or is upgraded) the deploy job will
-fail while the PR artifact (`docs-site`, 7-day retention) keeps working.
+Run `scripts/build-pages.sh` with Rust and mdBook 0.4 installed. Serve
+`target/pages` with `python3 -m http.server 8000 --bind 127.0.0.1 --directory target/pages`.
+The site example renders the homepage and feature walkthrough in memory.
+The guide lives at `book/`. All three work under a project path or a custom domain.
+
+The docs workflow uploads the complete `docs-site` preview for seven days.
+Private repositories and pull requests only build the preview. At public launch,
+select GitHub Actions under Settings → Pages, then run the docs workflow on
+`main`. Later site and guide changes on `main` deploy automatically.
