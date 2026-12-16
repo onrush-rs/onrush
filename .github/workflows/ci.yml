@@ -988,7 +988,7 @@ jobs:
     timeout-minutes: 60
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_PASSWORD: onrush
           POSTGRES_DB: onrush_test
@@ -1232,7 +1232,7 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_PASSWORD: onrush
           POSTGRES_DB: onrush_test
@@ -1348,13 +1348,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      # Use the same binary as cargo-deny-action v2.0.20 without a Docker Hub pull.
       - name: cargo-deny check
-        # Pinned below the floating `v2` tag: v2.1.0 (2026-07-13) bundled
-        # cargo-deny 0.20.2, whose CLI refactor broke this action's own
-        # hardcoded `--log-level warn` invocation ("unrecognized subcommand
-        # 'warn'"). v2.0.20 is the last release still on cargo-deny 0.19.x.
-        # Revisit once cargo-deny-action ships a fix for 0.20.x's new CLI.
-        uses: EmbarkStudios/cargo-deny-action@bb137d7af7e4fb67e5f82a49c4fce4fad40782fe # v2.0.20
+        run: |
+          archive=cargo-deny-0.19.8-x86_64-unknown-linux-musl
+          curl -fsSL --retry 3 "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.19.8/$archive.tar.gz" -o "$RUNNER_TEMP/deny.tar.gz"
+          echo "70e769ae3872e34d45132b17040859175e11401dc12dddb0303e0b8c7d088f3f  $RUNNER_TEMP/deny.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/deny.tar.gz" -C "$RUNNER_TEMP" "$archive/cargo-deny"
+          PATH="$RUNNER_TEMP/$archive:$PATH" cargo deny --all-features check
 
   # Advisory only: the workspace pins 1.95.0 (rust-toolchain.toml), so current
   # stable is the early warning for the next pin bump — a red lane here must
