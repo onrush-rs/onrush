@@ -78,7 +78,7 @@ async fn pages_describe_derived_nested_and_action_surfaces() {
         .get("/")
         .await
         .assert_ok()
-        .assert_text_contains(concat!("--tag v", env!("CARGO_PKG_VERSION"), " onrush-cli"))
+        .assert_text_contains("cargo install --locked onrush-cli")
         .assert_text_contains("cargo test --test notes_crud")
         .assert_text_contains("derived Post")
         .assert_text_contains("collection draft")

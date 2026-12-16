@@ -15,11 +15,11 @@ inspect and run the queue without any infrastructure.
 
 ## Add the dependency
 
-onrush is not on crates.io yet. Depend on it from git. Pin it to the same release tag as the rest of your app (the pin of the scaffold):
+Enable the feature on your existing `onrush` dependency. Keep the version that `rush new` selected.
 
 ```toml
 [dependencies]
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["jobs"] }
+onrush = { version = "=0.63.1", features = ["jobs"] }
 # Job payloads are serde types, so the app needs serde directly:
 serde = { version = "1", features = ["derive"] }
 ```
@@ -27,7 +27,7 @@ serde = { version = "1", features = ["derive"] }
 To build for Postgres, enable the feature. It forwards to `onrush-orm/postgres`:
 
 ```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["jobs", "postgres"] }
+onrush = { version = "=0.63.1", features = ["jobs", "postgres"] }
 ```
 
 ## Defining a job

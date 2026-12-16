@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate release versions and documentation. Generated apps pin the CLI build's
+# Validate release versions and documentation. Git installs pin the CLI build's
 # immutable source commit; the release-guard workflow checks actual emitted revs.
 set -euo pipefail
 
@@ -167,6 +167,11 @@ stale_pins="$(
   grep -rnoE '(tag = "v[0-9]+\.[0-9]+\.[0-9]+"|--tag v[0-9]+\.[0-9]+\.[0-9]+)' "${exclude_args[@]}" . |
     grep -vE "(tag = \"${derived_tag//./\\.}\"|--tag ${derived_tag//./\\.})" || true
 )"
+registry_pins="$(
+  grep -rnoE 'onrush(-[a-z-]+)? = \{ version = "=[0-9]+\.[0-9]+\.[0-9]+"' "${exclude_args[@]}" . |
+    grep -vF "version = \"=${cli_version}\"" || true
+)"
+stale_pins="$stale_pins$registry_pins"
 if [[ -z "$stale_pins" ]]; then
   pass "hand-written doc pins all $derived_tag"
 else

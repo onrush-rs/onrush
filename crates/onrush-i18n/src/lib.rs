@@ -71,7 +71,7 @@
 //! `<html lang="...">` from the negotiated locale:
 //!
 //! ```toml
-//! onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["i18n-error-pages"] }
+//! onrush = { version = "=0.63.1", features = ["i18n-error-pages"] }
 //! ```
 //!
 //! ```ignore

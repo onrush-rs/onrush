@@ -26,6 +26,8 @@ permissions:
 jobs:
   build:
     name: Build homepage and guide
+    outputs:
+      released: ${{ steps.registry.outputs.released }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -50,6 +52,18 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: "0"
         run: scripts/build-pages.sh
 
+      # Keep the previous install instructions live during a multi-crate release.
+      - name: Check that the CLI is available
+        id: registry
+        if: github.ref == 'refs/heads/main'
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          if curl -fsS --retry 3 https://index.crates.io/on/ru/onrush-cli | jq -se --arg v "$version" 'any(.[]; .vers == $v and (.yanked | not))'; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Holding Pages until onrush-cli $version is available. Dispatch docs again after publication."
+          fi
+
       # PRs (and pushes) get a downloadable preview of the built site.
       - name: Upload docs artifact
         if: success()
@@ -62,7 +76,7 @@ jobs:
   # Private previews and pull requests only produce the downloadable artifact.
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.released == 'true'
     needs: build
     concurrency: github-pages
     runs-on: ubuntu-24.04

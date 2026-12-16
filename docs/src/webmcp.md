@@ -70,7 +70,7 @@ the header mount was the actual gap. This note exists to prevent both.
 ## Add the dependency
 
 ```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["webmcp"] }
+onrush = { version = "=0.63.1", features = ["webmcp"] }
 ```
 
 ## Describe a tool, register it, embed the script
@@ -427,7 +427,7 @@ An app can already have [`onrush-mcp`](mcp.md) tools (through `#[mcp_tool]` or
 of one tool into a WebMCP draft:
 
 ```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["webmcp-mcp"] }
+onrush = { version = "=0.63.1", features = ["webmcp-mcp"] }
 ```
 
 ```rust

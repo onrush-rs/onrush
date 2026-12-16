@@ -25,4 +25,4 @@ and large dependency trees (iroh, `object_store`). A promise about them would sl
 - **Keep the name `PolicyRouter::independently_authenticated`.** The name says why the group skips CSRF.
 - **Derived pages keep the built-in stylesheet.** `rush eject` and `rush gen tailwind` must fully replace it.
 - **Stay on Toasty.** The typed layer is the seam for a later swap.
-- **Do not publish to crates.io before the API settles.** Publish near 1.0.
+- **Updated 2026-12-16.** Publish the public beta to crates.io starting with 0.63.1. The umbrella crate needs all optional dependencies on the registry. Experimental features keep their existing support status.

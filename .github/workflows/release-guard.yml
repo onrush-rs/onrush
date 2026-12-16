@@ -1,23 +1,7 @@
 name: release guard
 
-# Runs only when a version tag is pushed. `ci.yml` triggers on `main` pushes and
-# pull requests, so nothing in CI looked at a tag until this existed.
-#
-# What this catches: the tag being cut must match the version the CLI stamps into
-# every scaffold. `release_tag()` derives that pin from CARGO_PKG_VERSION, so
-# tagging before bumping publishes a tag whose CLI pins the *previous* release —
-# `rush new` from it then builds an app against older code and fails with errors
-# the user cannot attribute. That happened at v0.6.1 and v0.7.0; both were
-# withdrawn rather than re-tagged, because moving a published tag is worse than
-# marking one bad.
-#
-# `scaffold-smoke` cannot catch it: it compiles the generators against the
-# workspace at HEAD, never against the tag they will pin.
-#
-# This is a backstop, not the primary defence. A tag that fails here is already
-# published — run `just release-check vX.Y.Z` *before* tagging, which is the same
-# script and catches it while a fix is still cheap. RELEASING.md step 5 says so.
-
+# Only version tags can publish. Test both install paths and keep the CLI last.
+# Run scripts/check-release-pins.sh before pushing a tag.
 on:
   push:
     tags: ["v*"]
@@ -64,13 +48,6 @@ jobs:
       - name: Build the CLI
         run: cargo build -p onrush-cli
 
-      # Belt and braces over the `pins` job, and the reason it earns its build
-      # time: that job reasons about `release_tag()` from the version, while this
-      # one reads what a scaffold actually contains. Unit tests already assert
-      # the generators pin `release_tag()`, and the `pins` job asserts
-      # `release_tag()` matches the tag — this proves the composition end to end,
-      # against the commit the tag really points at, which is the one thing no
-      # test can do from `main`.
       - name: Scaffold an app and read its pin
         run: |
           cd "$RUNNER_TEMP"
@@ -86,3 +63,61 @@ jobs:
                   if name.startswith("onrush")]
           assert pins and all(pin.get("rev") == sys.argv[1] and "tag" not in pin for pin in pins), pins
           PYCODE
+
+  publish:
+    name: Publish the verified tag to crates.io
+    if: github.repository == 'onrush-rs/onrush'
+    needs: [pins, emitted-pin]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    concurrency: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Require a release commit on main
+        run: git merge-base --is-ancestor HEAD origin/main
+
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+
+      - name: Verify every archive before authenticating
+        run: cargo publish --locked --dry-run -p 'onrush*'
+
+      # Configure Trusted Publishing on every crate after its first upload.
+      - name: Request a short-lived token
+        if: github.ref_name != 'v0.63.1'
+        id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
+
+      - name: Check ownership and publish in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ github.ref_name == 'v0.63.1' && secrets.CARGO_REGISTRY_TOKEN || steps.auth.outputs.token }}
+        run: python3 scripts/publish.py
+
+      - name: Install from the public registry and test a fresh app
+        run: |
+          cd "$RUNNER_TEMP"
+          version="${GITHUB_REF_NAME#v}"
+          cargo install --locked --debug --root "$RUNNER_TEMP/installed" onrush-cli --version "=$version"
+          export PATH="$RUNNER_TEMP/installed/bin:$PATH"
+          rush new registry_test
+          cd registry_test
+          python3 - "$version" <<'PYCODE'
+          import sys, tomllib
+          with open("Cargo.toml", "rb") as source:
+              manifest = tomllib.load(source)
+          for section, name in [("dependencies", "onrush"), ("dev-dependencies", "onrush-test")]:
+              dep = manifest[section][name]
+              assert dep["version"] == "=" + sys.argv[1] and "git" not in dep, dep
+          PYCODE
+          rush gen resource Note 'title:string{required}' body:text
+          cargo test

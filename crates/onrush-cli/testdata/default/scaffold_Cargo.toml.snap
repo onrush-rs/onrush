@@ -15,12 +15,9 @@ asset-digest = ["onrush/asset-digest"]
 postgres = ["onrush/postgres"]
 
 [dependencies]
-# onrush isn't on crates.io yet, so depend on it from git, pinned to the release
-# commit this CLI was built from. Keep the full immutable `rev` in version control.
-#
-# ONE dependency, one pin: every extension ships as a FEATURE of this crate and is
-# re-exported as `onrush::<name>`, so there is never a second git line to keep in
-# lockstep. `introspect` and `dev-agent` are on out of the box — framework
+# Keep onrush and onrush-test pinned to the same release.
+# Enable extensions here and import them as onrush::<name>.
+# `introspect` and `dev-agent` are on out of the box — framework
 # introspection over MCP (see .mcp.json and src/lib.rs), and the in-page dev chat
 # overlay built on it. To drop one, remove it from this list AND its mount in
 # src/lib.rs (the `IntrospectServer` / `AgentServer` lines) — the feature gates

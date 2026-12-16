@@ -30,7 +30,17 @@ fn dependency<'a>(toml: &'a toml::Table, section: &str, dep: &str) -> Option<&'a
     toml.get(section)?.get(dep)
 }
 
-fn pin(dep: &toml::Value) -> Option<(&'static str, &str)> {
+pub(super) fn pin(dep: &toml::Value) -> Option<(&'static str, &str)> {
+    if dep.get("git").is_none() {
+        if ["path", "workspace", "registry", "package"]
+            .iter()
+            .any(|key| dep.get(key).is_some())
+        {
+            return None;
+        }
+        let version = dep.as_str().or_else(|| dep.get("version")?.as_str())?;
+        return Some(("version", version.strip_prefix('=')?.trim()));
+    }
     ["rev", "tag", "branch"]
         .into_iter()
         .find_map(|k| Some((k, dep.get(k)?.as_str()?)))
@@ -66,6 +76,9 @@ fn dependencies(root: &Path, prod: bool) -> Result {
         if !packages.iter().any(|p| {
             p.get("name").and_then(|n| n.as_str()) == Some("onrush")
                 && match pin(app) {
+                    Some(("version", version)) => {
+                        p.get("version").and_then(|v| v.as_str()) == Some(version)
+                    }
                     Some(("rev", rev)) => p
                         .get("source")
                         .and_then(|s| s.as_str())
@@ -308,7 +321,11 @@ fn preview(root: &Path, out: Option<&Path>) -> Result {
     ] {
         if let Some(value) = dependency(&app, section, dep) {
             if let Some((kind, old)) = pin(value) {
-                println!("{dep}: {kind} {old} -> rev {revision}");
+                if kind == "version" {
+                    println!("{dep}: version {old} -> {}", env!("CARGO_PKG_VERSION"));
+                } else {
+                    println!("{dep}: {kind} {old} -> rev {revision}");
+                }
             } else {
                 println!("{dep}: manual dependency (keep the existing source)");
             }
@@ -339,7 +356,7 @@ fn preview(root: &Path, out: Option<&Path>) -> Result {
         }
     }
     println!(
-        "Review includes custom edits. Compare with --out. Run rush upgrade --apply-pins for direct Onrush Git dependencies, then cargo check and cargo test --locked."
+        "Review includes custom edits. Compare with --out. Run rush upgrade --apply-pins for exact Onrush versions or Git pins, then cargo check and cargo test --locked."
     );
     Ok(())
 }

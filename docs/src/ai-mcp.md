@@ -8,11 +8,11 @@ tool with JSON-Schema input validation.
 
 ## Add the dependency
 
-onrush is not on crates.io yet. Depend on it from git. Pin it to the same revision as the rest of your app (the scaffold uses `rev = <sha>`):
+Enable the feature on your existing `onrush` dependency. Keep the version that `rush new` selected.
 
 ```toml
 [dependencies]
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["mcp"] }
+onrush = { version = "=0.63.1", features = ["mcp"] }
 ```
 
 ## Mount the MCP server

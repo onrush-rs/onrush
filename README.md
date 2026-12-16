@@ -6,12 +6,12 @@
 
 ## Run your first app
 
-Use Rust 1.95 or newer and Git. SQLite is bundled. The first build downloads and compiles dependencies.
+Use Rust 1.95 or newer. SQLite is bundled. The first build downloads and compiles dependencies.
 
 For an untagged build, [install by revision](CONTRIBUTING.md#try-an-unreleased-commit) and start below at `rush new`.
 
 ```sh
-cargo install --locked --git https://github.com/onrush-rs/onrush --tag v0.63.0 onrush-cli
+cargo install --locked onrush-cli
 rush new field_notes
 cd field_notes
 rush gen resource Note 'title:string{required,max_length=140}' body:text
@@ -56,6 +56,6 @@ The generator also adds a route to `src/lib.rs` and a test in `tests/notes_crud.
 
 ## Beta status
 
-Onrush ships through Git. `rush new` pins the framework to the commit that built the CLI. Keep `onrush` and `onrush-test` on that same revision. Before 1.0, releases can change APIs and generated code. Read the [beta scope](docs/src/beta.md) for experimental features and current limits.
+Install [onrush-cli](https://crates.io/crates/onrush-cli) to get the `rush` command. `rush new` pins `onrush` and `onrush-test` to the same version as the CLI. Before 1.0, releases can change APIs and generated code. Read the [beta scope](docs/src/beta.md) for experimental features and current limits.
 
 [Contribute](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md) · [MIT license](LICENSE)

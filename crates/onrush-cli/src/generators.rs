@@ -4329,16 +4329,21 @@ const TAILWIND_INPUT: &str = r#"/* Tailwind v4 input for the standalone CLI (no 
 @source "../src/**/*.rs";
 "#;
 
-/// Generate a fresh, runnable application skeleton under directory `name`.
-///
-/// The layout separates *wiring* from *serving* so tests are possible from day one:
-/// `src/lib.rs` exposes `build_app(config)` (repo + state + router), `src/main.rs`
-/// serves it, and `tests/web.rs` drives the same router in-memory through
-/// `onrush_test::TestClient`. Agent tooling is included: an app-level `AGENTS.md`
-/// and a `.mcp.json` pointing at the dev-mounted introspection MCP endpoint.
 /// The immutable source commit used to build this CLI.
 pub fn release_revision() -> String {
     env!("ONRUSH_RELEASE_REV").to_string()
+}
+
+/// Registry installs use matching versions. Git installs can run unreleased code.
+pub fn dependency_source() -> String {
+    if option_env!("ONRUSH_PACKAGED").is_some() {
+        format!(r#"version = "={}""#, env!("CARGO_PKG_VERSION"))
+    } else {
+        format!(
+            r#"git = "https://github.com/onrush-rs/onrush", rev = "{}""#,
+            release_revision()
+        )
+    }
 }
 
 /// htmx, vendored at CLI compile time so `rush new` needs no network access to
@@ -4837,12 +4842,19 @@ const SQLITE_VERIFY: &str = "`cargo test` runs `tests/web.rs` against\n`sqlite::
 const PG_VERIFY: &str =
     "`cargo test` runs `tests/web.rs` against a\nfresh PostgreSQL database (`TEST_DATABASE_URL`)";
 
+/// Generate a fresh, runnable application skeleton under directory `name`.
+///
+/// The layout separates *wiring* from *serving* so tests are possible from day one:
+/// `src/lib.rs` exposes `build_app(config)` (repo + state + router), `src/main.rs`
+/// serves it, and `tests/web.rs` drives the same router in-memory through
+/// `onrush_test::TestClient`. Agent tooling is included: an app-level `AGENTS.md`
+/// and a `.mcp.json` pointing at the dev-mounted introspection MCP endpoint.
 pub fn scaffold_app(name: &str, id: IdKind, db: Database) -> Vec<(String, String)> {
     let app_snake = snake_case(name);
-    let tag = release_revision();
+    let source = dependency_source();
     let cargo_toml = render(
         include_str!("../templates/app_cargo.toml.in"),
-        &[("APP_SNAKE", &app_snake), ("TAG", &tag)],
+        &[("APP_SNAKE", &app_snake), ("SOURCE", &source)],
     );
     let cargo_toml = if db.is_postgres() {
         // A PostgreSQL app builds with the driver by default.
@@ -7825,15 +7837,10 @@ mod tests {
         // without `default-run`, a bare `cargo run` fails with "could not determine
         // which binary to run".
         assert!(manifest.contains("default-run = \"my_app\""));
-        // onrush must come from git, not crates.io (`rush`/`onrush` version deps would
-        // resolve to unrelated/unpublished crates), pinned to this CLI's release tag —
-        // and it is the app's ONE onrush dependency: every extension rides its
-        // features list, so there is a single pin to keep in step.
+        let source = dependency_source();
         assert!(manifest.contains(&format!(
-            "onrush = {{ git = \"https://github.com/onrush-rs/onrush\", rev = \"{}\", features = [\"introspect\", \"dev-agent\"] }}",
-            release_revision()
+            "onrush = {{ {source}, features = [\"introspect\", \"dev-agent\"] }}"
         )));
-        assert!(manifest.contains("pinned to the release"));
         assert!(!manifest.contains("rush = \"0.1\""));
         // No parade of separate extension dependencies — commented out or otherwise.
         // The generators (`rush gen mcp`, `gen auth`, …) extend the features list on
@@ -7890,7 +7897,7 @@ mod tests {
         }
         // Tests are wired from day one.
         assert!(manifest.contains("[dev-dependencies]"));
-        assert!(manifest.contains("onrush-test = { git = "));
+        assert!(manifest.contains(&format!("onrush-test = {{ {source} }}")));
         assert!(map.contains_key("my_app/tests/web.rs"));
         assert!(map["my_app/tests/web.rs"].contains("BrowserServer::start"));
         assert!(map["my_app/tests/browser.mjs"].contains("ONRUSH_TEST_URL"));

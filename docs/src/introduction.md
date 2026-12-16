@@ -104,13 +104,13 @@ One `#[onrush::resource]` declaration connects the model to the form-driven CRUD
 
 ## Installation
 
-onrush is **not yet on crates.io**. The `rush` crate name there belongs to an unrelated project. Install the CLI from git:
+Install the `onrush-cli` package from crates.io. It provides the `rush` command.
 
 ```sh
-cargo install --locked --git https://github.com/onrush-rs/onrush --tag v0.63.0 onrush-cli
+cargo install --locked onrush-cli
 ```
 
-Apps that `rush new` scaffolds depend on the framework as a git dependency. See [Getting Started](getting-started.md).
+`rush new` selects the matching framework version. See [Getting Started](getting-started.md).
 
 ## Toolchain & status
 

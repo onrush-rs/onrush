@@ -7,10 +7,10 @@
 
 ## Install the CLI
 
-onrush is not yet published on crates.io. Install the CLI from git. The binary is `rush`:
+Install the `onrush-cli` package from crates.io. It provides the `rush` command.
 
 ```sh
-cargo install --locked --git https://github.com/onrush-rs/onrush --tag v0.63.0 onrush-cli
+cargo install --locked onrush-cli
 ```
 
 Check the installation:
@@ -57,7 +57,7 @@ A scaffolded app has this layout:
 
 ```text
 my_blog/
-├── Cargo.toml            # onrush as a commit-pinned git dependency; onrush-test in dev-dependencies
+├── Cargo.toml            # matching onrush and onrush-test versions
 ├── src/
 │   ├── main.rs           # entry point: load config, build the app, serve it
 │   ├── lib.rs            # build_app(config): repo + state + router — all wiring lives here

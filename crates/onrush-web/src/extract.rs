@@ -18,7 +18,7 @@
 use std::collections::BTreeMap;
 
 use axum::extract::rejection::RawPathParamsRejection;
-use axum::extract::{FromRef, FromRequest, FromRequestParts, RawPathParams, Request, State};
+use axum::extract::{FromRef, FromRequest, FromRequestParts, RawPathParams, Request};
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
@@ -1270,9 +1270,7 @@ where
             axum::http::Method::GET | axum::http::Method::HEAD
         );
 
-        let State(app_state) = State::<AppState>::from_request_parts(&mut parts, state)
-            .await
-            .map_err(|e| e.into_response())?;
+        let app_state = AppState::from_ref(state);
         // The login page is per app (a managed value), never process-wide. The login page
         // itself is never redirected to itself, so a misconfigured app cannot loop.
         let login_to = app_state
