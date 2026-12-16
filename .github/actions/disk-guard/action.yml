@@ -1,0 +1,28 @@
+name: Disk guard
+description: >-
+  Fail fast, and legibly, when the runner host is low on disk.
+
+# These are self-hosted runners sharing one volume with the maintainer's own
+# checkouts and caches, so a build can start with plenty of room and still run
+# out. That failure does not surface as "no space left on device": it surfaces
+# as the linker dying with "signal: 7", partway through a job, which reads like
+# a compiler bug and has cost real debugging time. Checking up front turns it
+# into one line naming the actual problem.
+
+inputs:
+  required-gb:
+    description: Minimum free space on / required before the job starts.
+    required: false
+    default: "15"
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        free=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
+        echo "${free} GB free on /"
+        if [ "$free" -lt "${{ inputs.required-gb }}" ]; then
+          echo "::error::Only ${free} GB free on / but this job needs ${{ inputs.required-gb }} GB. Prune a target/ dir or run 'sccache --zero-stats' on the runner host before re-running."
+          exit 1
+        fi

@@ -1,0 +1,15 @@
+{% extends "onrush:layout" %}
+{% block content %}
+{{ nav }}
+<h1>A rush blog 🦀</h1>
+<p>A complete example app: posts with validation, sessions, CSRF, and live per-post reactions.</p>
+<p><a class="btn" href="{{ path('/posts') }}">Read the posts</a></p>
+<p><a href="{{ path('/hello') }}">A page rendered from an HTML template</a></p>
+<p><a href="{{ path('/about') }}">About this app (statically cached)</a></p>
+<h2>Live reactions</h2>
+<p>Open any post and you'll find a reactions counter that updates over a WebSocket — for every viewer of that post at once, no page reload, no JavaScript written by hand. Open the same post in two windows to see the broadcast.</p>
+<h2>Live data</h2>
+<p>The list below is a live view of <em>your own</em> posts. It listens for committed changes and reads again through your scope. A post that you write in another tab appears here. A post of another user never appears.</p>
+<p>The <a href="{{ path('/notes') }}">notes</a> use the same idea with no view code. Their derived pages have <code>live</code> in <code>routes!</code>.</p>
+{{ my_posts }}
+{% endblock %}

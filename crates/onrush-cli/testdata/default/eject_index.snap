@@ -1,0 +1,50 @@
+{#
+  Ejected from the built-in `onrush:resource/index.html` by `rush eject`: this copy is yours to edit.
+  Same output as the built-in until you change it.
+  Context: title, resource, records, columns, table, new_url, csv_url, can, page, collection_actions, errors. Every page also gets `resource` and `title`.
+  `rush_ui` holds the built-in words of the page, in the language of the visitor: keep `{{ rush_ui.* }}` to keep the translations.
+  `ResourcePages::extend_context` adds more keys (see the pages file `rush eject --pages` writes).
+  The context is a public contract: "Templates and the context they receive" in the
+  `onrush::crud` module docs, and "Derived pages" in docs/src/controllers-routing.md.
+-#}
+{% extends "onrush:layout" %}
+{% block content %}
+{{ live_open }}<header class="resource-header">
+  <h1>{{ title }}</h1>
+  {% if can.create %}<p><a href="{{ new_url }}">{{ rush_ui.new_resource }}</a></p>{% endif %}
+  {% if csv_url %}<p><a href="{{ csv_url | sanitize_url }}" download>{{ rush_ui.download_csv }}</a></p>{% endif %}
+</header>
+{% if errors %}
+<ul class="form-errors" role="alert">
+{% for message in errors %}  <li>{{ message }}</li>
+{% endfor %}</ul>
+{% endif %}
+{% for action in collection_actions %}{% if action.allowed %}
+<section class="resource-action">
+  <h2>{{ action.label }}</h2>
+  {% if action.description %}<p>{{ action.description }}</p>{% endif %}
+  {{ action.form }}
+</section>
+{% endif %}{% endfor %}
+{% if records %}
+{% if bulk_actions %}
+<form method="post" action="{{ bulk_actions[0].url | sanitize_url }}" class="bulk-actions">
+  {{ csrf_field() }}
+  {{ bulk_table }}
+  <p class="bulk-buttons">{% for action in bulk_actions %}{% if action.allowed %}<button type="submit" formaction="{{ action.url | sanitize_url }}"{% if action.description %} title="{{ action.description }}"{% endif %}>{{ action.button }}</button> {% endif %}{% endfor %}</p>
+</form>
+{% else %}
+{{ table }}
+{% endif %}
+{% if page.total_pages > 1 %}
+<nav class="pagination" aria-label="{{ rush_ui.pagination }}">
+  {% if page.has_prev %}<a href="{{ page.prev_url }}" rel="prev">{{ rush_ui.previous }}</a>{% endif %}
+  <span>{{ rush_ui.page_of }}</span>
+  {% if page.has_next %}<a href="{{ page.next_url }}" rel="next">{{ rush_ui.next }}</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p class="empty">{{ rush_ui.no_records_yet }}</p>
+{% endif %}
+{{ live_close }}
+{% endblock %}

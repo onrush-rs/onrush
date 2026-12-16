@@ -1,0 +1,5 @@
+error: #[memoize] does not support generic functions — each instantiation would need its own cache slot, which the macro can't express here; wrap a concrete call in a non-generic memoized function instead
+ --> tests/ui/memoize_generic_function.rs:6:12
+  |
+6 | fn identity<T: Clone + std::hash::Hash + Eq + Send + Sync + 'static>(
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

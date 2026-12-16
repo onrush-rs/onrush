@@ -1,0 +1,13 @@
+error: a fn is either an `#[action]` or a `#[policy]`, not both
+  --> tests/ui/policy_and_action.rs:20:5
+   |
+20 |     #[action]
+   |     ^^^^^^^^^
+
+warning: unused imports: `Access`, `Filter`, and `Result`
+ --> tests/ui/policy_and_action.rs:4:18
+  |
+4 | use onrush_orm::{Access, Filter, Result};
+  |                  ^^^^^^  ^^^^^^  ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

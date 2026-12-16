@@ -1,0 +1,5 @@
+error: unexpected end of input, expected nested attribute
+ --> tests/ui/display_hide_empty.rs:8:17
+  |
+8 |     #[rush(hide())]
+  |                 ^

@@ -1,0 +1,13 @@
+error: `edges()` names no edge; write `edges(none)` for an action that only Rust code runs, list `html`, `json` and/or `mcp`, or leave `edges(..)` out for every edge
+  --> tests/ui/actions_empty_edges.rs:20:14
+   |
+20 |     #[action(edges())]
+   |              ^^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_empty_edges.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

@@ -1,0 +1,122 @@
+[package]
+name = "onrush-auth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Authentication for rush — password hashing + signed-session login, on top of the resource layer."
+
+[features]
+# Social login (`oauth` module): sign in via Google/GitHub/any OAuth2 provider,
+# as an addition alongside password login, not a replacement. Off by default —
+# it pulls in reqwest's rustls TLS stack, which a password-only app has no use
+# for (mirrors onrush-mailer's `smtp` feature: opt in only if you need it).
+oauth = ["dep:reqwest", "dep:serde_json"]
+# WebAuthn passkeys as a SECOND FACTOR (`passkey` module — see its docs and the
+# `mfa` module's "Extending to WebAuthn" section). Off by default: `webauthn-rs`
+# pulls in its own attestation/CBOR/COSE stack, which a TOTP-only app has no use
+# for (same "opt in only if you need it" shape as `oauth` above). `webauthn-rs`
+# is MPL-2.0 (this crate is MIT) — already allowlisted in the workspace's
+# `deny.toml`, and already present in this tree transitively via iroh →
+# attohttpc, so this adds no new *license* to reason about, only a new direct
+# dependency on one already vetted.
+passkeys = ["dep:webauthn-rs", "dep:serde_json", "dep:openssl"]
+
+[dependencies]
+onrush-core = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-web = { workspace = true }
+onrush-view = { workspace = true }
+# The router sends the reset and confirmation mail. Same crate as `onrush::mailer`.
+onrush-mailer = { workspace = true }
+
+axum = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+# Only the `sleep` timer used to floor `authenticate`'s timing — no runtime.
+tokio = { workspace = true, features = ["time", "rt", "sync"] }
+# Argon2id password hashing (the modern default).
+argon2 = { version = "0.5", features = ["std"] }
+# Signed single-use tokens (HMAC-SHA256 + SHA-256 digests) for reset/confirmation
+# links — the same primitive family the session layer uses for cookies.
+hmac = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+rand = { workspace = true }
+# TOTP (RFC 6238, `mfa` module): HMAC-**SHA1**, not SHA256 — the default (and, in
+# practice, the *only* algorithm most authenticator apps implement; Google
+# Authenticator ignores the URI's `algorithm` parameter entirely and always
+# computes SHA1). Shipping SHA256-only would silently produce codes the most
+# common authenticator app can't validate — see the `mfa` module docs. Pinned to
+# the 0.11 line so its `digest` major matches `hmac`/`sha2` above (0.11.3), and
+# already present transitively (see Cargo.lock), so this adds no new crate to
+# the build — only a direct edge onto one already compiled.
+sha1 = "0.11"
+# Base32 (RFC 4648), *not* base64: the `otpauth://` provisioning URI's `secret=`
+# parameter is base32 by spec — every authenticator app expects it there.
+# `BASE32_NOPAD` is exactly RFC 4648 base32 with no padding. Already resolved
+# transitively too.
+data-encoding = "2"
+# AES-256-GCM, to encrypt the TOTP secret at rest (see the `mfa` module docs for
+# why: unlike a password or recovery code, the secret must stay *recoverable* to
+# verify a code, so it can't be hashed — encryption is the only way a database
+# leak alone doesn't hand out live codes). RustCrypto, same family as `hmac`/
+# `sha2`/`argon2` above; already resolved transitively (via the cluster/iroh
+# stack), so again a direct edge onto an already-compiled dependency.
+aes-gcm = "0.10"
+
+# `serde` is always on: the invitation page asks for `I: Serialize` (the derived form of the invite
+# model). Behind the `oauth` feature only: the token-exchange/userinfo HTTP calls, and
+# JSON parsing of provider responses. `reqwest::Url` also builds the
+# authorize-redirect query string (percent-encoding included), so no separate
+# `url` dependency is needed.
+reqwest = { workspace = true, optional = true }
+serde = { workspace = true }
+serde_json = { workspace = true, optional = true }
+
+# Behind the `passkeys` feature only (see the feature comment above): the
+# WebAuthn ceremony implementation (attestation/assertion verification, COSE
+# key handling). Pinned to the 0.5 *stable* line specifically — 0.6 is a
+# pre-release (`cargo search` surfaces it as "latest", but it is not what a
+# production app should build against). `danger-allow-state-serialisation` is
+# NOT as scary as its name: it only lifts the ban on `Serialize`/`Deserialize`
+# for the in-progress ceremony state webauthn-rs itself hands back from
+# `start_*_registration`/`start_*_authentication` (see the `passkey` module's
+# "Ceremony state" docs for what we do with it — persist server-side in a
+# database column, never in a client-held cookie, which is exactly the "safe"
+# case the upstream crate's own feature docs call out).
+webauthn-rs = { version = "0.5.5", optional = true, features = [
+    "danger-allow-state-serialisation",
+] }
+# `passkey` module's test-only software authenticator (ES256 keygen + signing,
+# to exercise real `webauthn-rs` verification — origin/RP-id/signature/sign-
+# count — in tests, rather than a fake that never touches that code path). Not
+# a new build cost: `webauthn-rs` above already pulls `openssl` transitively
+# (via `webauthn-attestation-ca`'s x509 parsing) whenever `passkeys` is
+# enabled, so this is a direct edge onto an already-compiled dependency, same
+# shape as `sha1`/`aes-gcm` above. `optional`, gated by `passkeys` (not a
+# `[dev-dependencies]` entry, which Cargo cannot feature-gate) precisely so it
+# — and the system OpenSSL it links against — stay out of the default build.
+openssl = { version = "0.10", optional = true }
+
+[dev-dependencies]
+# "net" beyond the crate's own "time": the oauth module's tests fake a
+# provider by binding a real local axum server (`TcpListener`/`axum::serve`).
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "net"] }
+toasty = { workspace = true }
+onrush-pubsub = { path = "../onrush-pubsub" }
+onrush-test = { path = "../onrush-test" }
+# `tests/ejected_router.rs` compiles the handlers that `rush eject auth --controller` writes, and
+# they import like an app (`onrush::auth`, `onrush::mailer`, the prelude). A dev-dependency
+# cycle, as in onrush-core: it never reaches a normal `[dependencies]` edge.
+onrush = { path = "../onrush", features = ["auth", "mailer"] }
+# `tests/uuid_migrated_login.rs` builds the old i64 database a migrated app starts from. Same
+# line as onrush-orm's (one `libsqlite3-sys` per graph).
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { workspace = true }
+tracing-subscriber = { workspace = true }

@@ -1,0 +1,134 @@
+[package]
+name = "onrush-mailer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Composable email for rush — an `Email` builder plus a pluggable `MailerAdapter` seam, with logger/memory/sendmail adapters."
+
+[features]
+# The dev mailbox pages (`MailboxAdapter::routes`) ship by default — they're what
+# makes the retaining adapter one click away in development. Sending-only binaries
+# (a worker that never serves HTTP) can opt out with `default-features = false`,
+# which drops the whole web stack from the tree; the `MailboxAdapter` itself (the
+# deliver-through, retaining wrapper) stays available either way.
+default = ["mailbox"]
+# Off by default. `onrush-mailer = { version = "0.1", features = ["smtp"] }` adds the
+# first-party `SmtpAdapter`, pulling in `lettre` and a rustls TLS stack.
+smtp = ["dep:lettre"]
+# Off by default. Adds the first-party `ResendAdapter` — sends over Resend's HTTPS API
+# instead of SMTP, for deployment targets that block outbound port 587.
+resend = ["dep:reqwest"]
+# Off by default. Adds the first-party `PostmarkAdapter` — same motivation as `resend`,
+# a different provider. Shares the `reqwest` optional dep (either/both features pull it
+# in once).
+postmark = ["dep:reqwest"]
+# Off by default. Adds the first-party `SendGridAdapter` — same motivation as
+# `resend`/`postmark`, a third provider. Shares the `reqwest` optional dep.
+sendgrid = ["dep:reqwest"]
+# Off by default. Adds the first-party `SesAdapter` — AWS SES over its HTTPS API.
+# Unlike `resend`/`postmark`/`sendgrid`'s bearer/server-token auth, SES needs every
+# request signed with AWS Signature Version 4 (see `crate::sigv4`, hand-rolled on
+# `hmac`/`sha2` rather than pulling in the official `aws-sigv4` crate's
+# `aws-smithy-*` dependency family), and the signed body must be sent as exact
+# bytes rather than through `reqwest`'s `.json(...)` convenience method — hence
+# the extra `serde_json` dep the other three adapters don't need.
+ses = ["dep:reqwest", "dep:hmac", "dep:sha2", "dep:serde_json"]
+# The `/dev/mailbox` pages: an index/detail UI over the emails a `MailboxAdapter`
+# retained, dev-gated and mounted like the introspection MCP server.
+mailbox = ["dep:onrush-web", "dep:onrush-view", "dep:axum"]
+# MJML mail templates: compile `templates/mail/*.mjml` to HTML with mrml, render with
+# the app's minijinja context (escaping + i18n `t()` inherited from onrush-view).
+templates = ["dep:onrush-view", "dep:mrml"]
+# Background delivery: deliver_later enqueues onto the onrush-jobs queue; a background
+# worker delivers with the `Mailer` that the app manages (`JobContext::get`).
+jobs = ["dep:onrush-jobs", "dep:onrush-orm"]
+
+[dependencies]
+onrush-core = { workspace = true }
+# Email/Mailbox/Attachment are serializable so the `jobs` feature can enqueue a
+# fully-rendered message; serde is a workspace-wide, zero-surprise dep.
+serde = { workspace = true }
+# Behind the `mailbox` feature only: the dev-mailbox pages need the router/state
+# types (`Router<AppState>`, the route registry) and the framework page idioms.
+onrush-web = { workspace = true, optional = true }
+onrush-view = { workspace = true, optional = true }
+axum = { workspace = true, optional = true }
+
+async-trait = { workspace = true }
+tracing = { workspace = true }
+# Only used for the RFC 2822 `Date:` header and the `Message-ID` timestamp.
+jiff = { workspace = true }
+# RFC 2047 "encoded-word" headers (non-ASCII subjects / display names).
+base64 = { workspace = true }
+# The `sendmail` adapter pipes the message to a child process over async stdio.
+tokio = { workspace = true, features = ["process", "io-util", "time"] }
+
+# Optional: the transport behind the `smtp` feature. rustls (not OpenSSL) avoids a
+# system TLS dependency; `tokio1-rustls-tls` bundles webpki roots, so there's no
+# native cert store to configure. We don't pull lettre's `builder` — the adapter
+# reuses our own `Email::to_rfc822()` and sends the raw message.
+lettre = { version = "0.11", default-features = false, features = [
+    "smtp-transport",
+    "pool",
+    "hostname",
+    "tokio1",
+    "tokio1-rustls-tls",
+], optional = true }
+
+# Pure-Rust MJML compiler (no Node). Behind the `templates` feature. Inline like `lettre`.
+mrml = { version = "6", optional = true }
+
+# Optional: the transport behind the `resend` feature. rustls (matching `lettre`'s
+# choice above) — no OpenSSL, no system cert store to configure.
+reqwest = { workspace = true, optional = true }
+
+# Optional: behind the `ses` feature only — AWS Signature Version 4 needs
+# HMAC-SHA256 for its key-derivation chain (see `crate::sigv4`). Both are
+# already workspace deps other crates use for the same class of signing
+# (`onrush-auth`, `onrush-web`).
+hmac = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+# Optional: behind the `ses` feature only — the signed request body must be sent
+# as the exact bytes that were hashed, so this adapter can't use `reqwest`'s
+# `.json(...)` convenience method the other three adapters use.
+serde_json = { workspace = true, optional = true }
+
+# Behind the `jobs` feature only: deliver_later enqueues onto the onrush-jobs queue.
+# A direct (non-`workspace = true`) path dependency, not the inherited one:
+# Cargo doesn't allow a member to narrow an inherited dependency's
+# `default-features`, and this one needs to opt out of onrush-jobs's own
+# `dashboard` feature (default-on there) — deliver_later has no use for
+# `/dev/jobs`'s web stack, and this crate already manages its *own* web-dep
+# opt-in via `mailbox`; an app that disabled `mailbox` to stay minimal (`jobs`
+# without it) shouldn't have those deps come back in through this transitive
+# dependency instead.
+# NOTE for the next version bump: RELEASING.md's single-file procedure (root
+# Cargo.toml only) does NOT touch this `version`, since it isn't
+# `workspace = true` — bump it by hand too, or this crate will refuse to
+# resolve against the rest of a bumped workspace.
+onrush-jobs = { path = "../onrush-jobs", version = "0.63.0", optional = true, default-features = false }
+onrush-orm = { workspace = true, optional = true }
+
+[dev-dependencies]
+# "net" is needed only by the `resend` adapter's tests (a real local `TcpListener`
+# stands in for Resend's API — no mocking crate exists in this workspace).
+tokio = { workspace = true, features = ["rt", "macros", "net"] }
+# The integration test wires a `Mailer` into a tiny axum app, the way an app would.
+axum = { workspace = true }
+tower = { workspace = true }
+# The dev-mailbox UI tests build a real `AppState` and drive the pages through the
+# browser-grade TestClient. (Dev-deps can't be optional; the `mailbox_ui` test file
+# itself is `#![cfg(feature = "mailbox")]`.)
+onrush-orm = { path = "../onrush-orm" }
+onrush-pubsub = { path = "../onrush-pubsub" }
+onrush-test = { path = "../onrush-test" }
+serde_json = { workspace = true }
+# The i18n-in-mail-templates test proves onrush-i18n's `t()` works inside the mailer's
+# minijinja env — no mailer code needed, just the boot-order seam (M-48 task 8).
+onrush-i18n = { path = "../onrush-i18n" }

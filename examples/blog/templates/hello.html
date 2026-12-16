@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }}</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto;">
+    <h1>{{ title }}</h1>
+    <p>
+      This page is rendered from the file
+      <code>templates/hello.html</code> with
+      <strong>minijinja</strong>. It has no layout and no session.
+      Hello, {{ name }}!
+    </p>
+    <p><a href="{{ path('/') }}">← Home</a></p>
+  </body>
+</html>

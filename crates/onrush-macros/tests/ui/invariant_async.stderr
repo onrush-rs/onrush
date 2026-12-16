@@ -1,0 +1,5 @@
+error: invariant `add` cannot be `async`: it judges the row, without I/O
+  --> tests/ui/invariant_async.rs:36:5
+   |
+36 |     async fn add(_payment: &Payment) -> onrush_orm::Result<()> {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

@@ -1,0 +1,46 @@
+error: `HasOne<…>` pairs with `#[has_one]`, but this field is declared `#[belongs_to]`: write `BelongsTo<…>` here (or `toasty::Deferred<…>`, which makes no claim), or change the attribute
+  --> tests/ui/relation_alias_belongs_to_with_has_one.rs:23:10
+   |
+23 |     bin: HasOne<Bin>,
+   |          ^^^^^^^^^^^
+
+error[E0277]: the trait bound `Item: Resource` is not satisfied
+  --> tests/ui/relation_alias_belongs_to_with_has_one.rs:12:20
+   |
+12 |     items: HasMany<Item>,
+   |                    ^^^^ unsatisfied trait bound
+   |
+help: the trait `Resource` is not implemented for `Item`
+  --> tests/ui/relation_alias_belongs_to_with_has_one.rs:16:1
+   |
+16 | struct Item {
+   | ^^^^^^^^^^^
+help: the trait `Resource` is implemented for `Bin`
+  --> tests/ui/relation_alias_belongs_to_with_has_one.rs:6:32
+   |
+ 6 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^
+   = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: `Item` doesn't implement `Debug`
+  --> tests/ui/relation_alias_belongs_to_with_has_one.rs:6:32
+   |
+ 6 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^ the trait `Debug` is not implemented for `Item`
+   |
+   = note: add `#[derive(Debug)]` to `Item` or manually `impl Debug for Item`
+help: the trait `Debug` is implemented for `onrush_orm::toasty::Deferred<T>`
+  --> $CARGO/toasty-$VERSION/src/schema/deferred.rs
+   |
+   | impl<T: fmt::Debug> fmt::Debug for Deferred<T> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `Vec<Item>` to implement `Debug`
+   = note: 1 redundant requirement hidden
+   = note: required for `onrush_orm::toasty::Deferred<Vec<Item>>` to implement `Debug`
+   = note: required for the cast from `&onrush_orm::toasty::Deferred<Vec<Item>>` to `&dyn Debug`
+   = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `Item` with `#[derive(Debug)]`
+   |
+16 + #[derive(Debug)]
+17 | struct Item {
+   |

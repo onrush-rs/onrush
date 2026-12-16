@@ -1,0 +1,5 @@
+error: #[rush(readonly)] cannot combine with #[rush(skip)] (skip drops the column from the write bridge, so `put` could not set it); drop one of them
+ --> tests/ui/readonly_with_skip.rs:9:12
+  |
+9 |     #[rush(readonly, skip)]
+  |            ^^^^^^^^

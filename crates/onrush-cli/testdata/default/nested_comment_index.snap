@@ -1,0 +1,16 @@
+{% extends "onrush:layout" %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center;">
+  <h1>Comments</h1>
+  <a class="btn" href='{{ path("/posts/{post_id}/comments/new", parent_id) }}'>New Comment</a>
+</div>
+<ul>
+{% for record in records.items %}  <li><a href='{{ path("/posts/{post_id}/comments/{id}", parent_id, record.id) }}'>{{ record.body }}</a></li>
+{% endfor %}</ul>
+{% if records.meta.total_pages > 1 %}<nav style="display:flex; gap:1rem;">
+  {% if records.meta.has_prev %}<a href='{{ path("/posts/{post_id}/comments", parent_id, page=records.meta.page - 1) }}'>← Prev</a>{% endif %}
+  <span>Page {{ records.meta.page }} of {{ records.meta.total_pages }}</span>
+  {% if records.meta.has_next %}<a href='{{ path("/posts/{post_id}/comments", parent_id, page=records.meta.page + 1) }}'>Next →</a>{% endif %}
+</nav>
+{% endif %}<a href='{{ path("/posts/{id}", parent_id) }}'>← Back to Post</a>
+{% endblock %}

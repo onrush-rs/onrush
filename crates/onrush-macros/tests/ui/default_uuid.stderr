@@ -1,0 +1,5 @@
+error: #[rush(default = ..)] needs a field written as `bool`, `i64`, `f64`, `String` or `Decimal` (or `Option` of one of them): the derive reads the written type, so a type alias is refused. A `Uuid` has no default, because the engine mints it
+ --> tests/ui/default_uuid.rs:9:22
+  |
+9 |     #[rush(default = "x")]
+  |                      ^^^

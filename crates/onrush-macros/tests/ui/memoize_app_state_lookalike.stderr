@@ -1,0 +1,30 @@
+error[E0277]: `AppState` is named `AppState` but isn't `onrush_web::AppState`
+  --> tests/ui/memoize_app_state_lookalike.rs:13:38
+   |
+13 | fn lookup(cache: &MemoCache, state: &AppState) -> i32 {
+   |                                      ^^^^^^^^ unsatisfied trait bound
+   |
+help: the trait `onrush_web::memoize::macro_support::IsAppState` is not implemented for `AppState`
+  --> tests/ui/memoize_app_state_lookalike.rs:10:1
+   |
+10 | struct AppState;
+   | ^^^^^^^^^^^^^^^
+   = note: #[memoize] recognizes an `&AppState` parameter by its type name only (a proc macro can't resolve types) and then routes it through `AppState::memoize_key()` instead of the usual Hash + Eq bound — but `AppState` matched the name without being the real `onrush_web::AppState`, so that routing would be wrong; rename this parameter's type, or make sure it's `onrush_web::AppState` reached under that exact name (not an alias or re-export), and not some other type
+help: the trait `onrush_web::memoize::macro_support::IsAppState` is implemented for `onrush_web::AppState`
+  --> $WORKSPACE/crates/onrush-web/src/memoize.rs
+   |
+   |     impl IsAppState for AppState {}
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `onrush_web::memoize::macro_support::require_app_state`
+  --> $WORKSPACE/crates/onrush-web/src/memoize.rs
+   |
+   |     pub fn require_app_state<T: IsAppState>() {}
+   |                                 ^^^^^^^^^^ required by this bound in `require_app_state`
+
+error[E0599]: no method named `memoize_key` found for reference `&AppState` in the current scope
+  --> tests/ui/memoize_app_state_lookalike.rs:12:1
+   |
+12 | #[memoize]
+   | ^^^^^^^^^^ method not found in `&AppState`
+   |
+   = note: this error originates in the attribute macro `memoize` (in Nightly builds, run with -Z macro-backtrace for more info)

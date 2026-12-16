@@ -1,0 +1,24 @@
+error[E0277]: `(FieldRef<Post, std::string::String>, FieldRef<Comment, std::string::String>)` is not a list of writable fields of `Post`
+  --> tests/ui/typed_changeset_cast_other_model.rs:24:52
+   |
+24 |     let _ = Changeset::<Post>::new().cast(&params, (Post::TITLE, Comment::BODY));
+   |                                      ----          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `CastList<Post>` is not implemented for `(FieldRef<Post, std::string::String>, FieldRef<Comment, std::string::String>)`
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = note: `cast` copies client input, so every handle must be a writable column of the changeset's model; set a server-only column with `put`
+   = help: the following other types implement trait `CastList<R>`:
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>)
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>, FieldRef<R, C, WC>)
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>, FieldRef<R, C, WC>, FieldRef<R, D, WD>)
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>, FieldRef<R, C, WC>, FieldRef<R, D, WD>, FieldRef<R, E, WE>)
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>, FieldRef<R, C, WC>, FieldRef<R, D, WD>, FieldRef<R, E, WE>, FieldRef<R, F, WF>)
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>, FieldRef<R, C, WC>, FieldRef<R, D, WD>, FieldRef<R, E, WE>, FieldRef<R, F, WF>, FieldRef<R, G, WG>)
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>, FieldRef<R, C, WC>, FieldRef<R, D, WD>, FieldRef<R, E, WE>, FieldRef<R, F, WF>, FieldRef<R, G, WG>, FieldRef<R, H, WH>)
+             (FieldRef<R, A, WA>, FieldRef<R, B, WB>, FieldRef<R, C, WC>, FieldRef<R, D, WD>, FieldRef<R, E, WE>, FieldRef<R, F, WF>, FieldRef<R, G, WG>, FieldRef<R, H, WH>, FieldRef<R, I, WI>)
+           and $N others
+note: required by a bound in `onrush_orm::Changeset::<R>::cast`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn cast(self, params: &BTreeMap<String, String>, fields: impl CastList<R>) -> Self {
+   |                                                                       ^^^^^^^^^^^ required by this bound in `Changeset::<R>::cast`

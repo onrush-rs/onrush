@@ -1,0 +1,71 @@
+{% extends "onrush:layout" %}
+{% block head %}
+<style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+  .container { max-width: 70rem }
+  .ops { --quiet: color-mix(in srgb,var(--fg) 72%,var(--bg)); --alarm: color-mix(in srgb,var(--error) 66%,var(--fg)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+  .ops header, .ops summary span, .ops li { display:flex; align-items:baseline; justify-content:space-between; gap:1rem }
+  .ops h1, .ops h2, .ops p, .ops ol { margin:0; line-height:1.35 }
+  .ops h1 { font-size:clamp(1.7rem,4vw,2.25rem) }
+  .ops h2 { font-size:1.18rem; padding-bottom:.6rem; border-bottom:2px solid currentColor; margin-top:2rem }
+  .ops p, .ops small { color:var(--quiet); font-size:.9rem; display:block; margin-top:.3rem }
+  .ops a, .ops summary { cursor:pointer; text-underline-offset:.22em }
+  .ops a { color:color-mix(in srgb,var(--accent) 78%,var(--fg)); padding:.6rem 0 }
+  .ops :focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+  .ops-grid { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:clamp(2rem,5vw,4rem) }
+  .ops-grid:has(> :only-child) { grid-template-columns:1fr }
+  .ops .alarm { color:var(--alarm) }
+  .ops .signal { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) 26% minmax(5rem,19%); gap:.5rem; border-bottom:1px solid var(--border); padding:1rem 0 }
+  .ops svg { width:100%; max-height:2.5rem; color:var(--accent) }
+  .ops .alarm svg { color:inherit }
+  .ops .number { text-align:right; font-size:1.2rem; font-weight:650 }
+  .ops summary { padding:1rem 0; font-weight:650 }
+  .ops summary:hover, .ops summary:focus-visible { text-decoration:underline }
+  .ops details { border-bottom:1px solid var(--border) }
+  .ops summary span { font-weight:400; margin:.4rem 0 0 1.05rem; flex-wrap:wrap; gap:.3rem }
+  .ops .breakdown { overflow:auto; scrollbar-color:var(--quiet) var(--bg); margin-bottom:1rem }
+  .ops caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .ops ol { list-style:none; padding:0 }
+  .ops li { border-bottom:1px solid var(--border); padding:.75rem 0; flex-wrap:wrap; gap:.3rem }
+  .ops time { font-size:.88rem; color:var(--quiet) }
+  @media(max-width:50rem) { .ops-grid { display:block } }
+  @media(max-width:27rem) { .ops li { display:block } .ops time { display:block; margin-top:.25rem } .ops .signal { grid-template-columns:minmax(0,1fr) 21% 5rem } .ops .number { font-size:1rem } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="ops">
+  <header><h1>{{ service }}</h1><a href="">Refresh</a></header>
+  {% if health %}
+  <p>{% if health.sampled %}Sampled {{ health.sampled }} · {{ health.requests }} requests in the last interval{% else %}Waiting for the first sample{% endif %}</p>
+  {% if health.failed %}<p class="alarm" role="alert">Failed alert deliveries since startup · {{ health.failed }}</p>{% endif %}
+  {% if health.history_failures %}<p class="alarm" role="alert">History writes missed since startup · {{ health.history_failures }}</p>{% endif %}
+  {% endif %}
+  <div class="ops-grid">
+    {% if health %}
+    <section>
+      <h2{% if health.active %} class="alarm"{% endif %}>{% if health.active %}{{ health.active }} active incident{% if health.active != 1 %}s{% endif %}{% else %}Service health{% endif %}</h2>
+      {% for r in health.readings %}
+      {% if health.active and loop.index0 == health.active %}<h2>Other readings</h2>{% endif %}
+      <div class="signal{% if r.since %} alarm{% endif %}">
+        <div><strong>{{ r.label }}</strong><small>{{ r.rule }}</small>
+        {% if r.since %}<small>Active since {{ r.since }}</small>{% endif %}</div>
+        <svg viewBox="0 0 128 32" role="img" aria-label="{{ r.range }}"><title>{{ r.range }}</title><path d="{{ r.path }}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="number">{% if r.value %}{{ r.value }}{% else %}<small>No sample</small>{% endif %}</div>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+    {% if panels %}<section>
+      {% if health %}<h2>Data</h2>{% endif %}
+      {% for panel in panels %}{{ panel }}{% endfor %}
+    </section>{% endif %}
+  </div>
+  {% if health %}
+  <section>
+    <h2>Recent changes</h2>
+    <ol>{% for e in health.events %}
+      <li><span><strong{% if e.firing %} class="alarm"{% endif %}>{% if e.firing %}Triggered{% else %}Recovered{% endif %}</strong> · {{ e.label }} · {{ e.value }}</span><time>{{ e.time }}</time></li>
+    {% else %}<li>No alert changes since startup.</li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

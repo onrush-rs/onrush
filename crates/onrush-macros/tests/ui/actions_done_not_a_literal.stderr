@@ -1,0 +1,5 @@
+error: `done` is a string literal: `#[action(done = "Order opened.")]`
+  --> tests/ui/actions_done_not_a_literal.rs:19:21
+   |
+19 |     #[action(done = 5)]
+   |                     ^

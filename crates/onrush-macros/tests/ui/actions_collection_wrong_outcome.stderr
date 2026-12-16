@@ -1,0 +1,42 @@
+error[E0277]: `bool` is not a collection action outcome
+  --> tests/ui/actions_collection_wrong_outcome.rs:21:19
+   |
+21 |     fn draft() -> Result<bool> {
+   |                   ^^^^^^ a collection action returns `Result<Changeset<Self>>`
+   |
+   = help: the trait `onrush_orm::CollectionOutcome<Post>` is not implemented for `bool`
+   = note: a collection action (a `#[action]` fn with no `&self`) returns `Result<Changeset<Self>>`: the engine creates one record of the resource from it, through the same create path as `create_with`
+help: the trait `onrush_orm::CollectionOutcome<R>` is implemented for `Changeset<R>`
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   | impl<R> CollectionOutcome<R> for Changeset<R> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0277]: `bool` is not a collection action outcome
+  --> tests/ui/actions_collection_wrong_outcome.rs:21:26
+   |
+21 |     fn draft() -> Result<bool> {
+   |                          ^^^^ a collection action returns `Result<Changeset<Self>>`
+   |
+   = help: the trait `onrush_orm::CollectionOutcome<Post>` is not implemented for `bool`
+   = note: a collection action (a `#[action]` fn with no `&self`) returns `Result<Changeset<Self>>`: the engine creates one record of the resource from it, through the same create path as `create_with`
+help: the trait `onrush_orm::CollectionOutcome<R>` is implemented for `Changeset<R>`
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   | impl<R> CollectionOutcome<R> for Changeset<R> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0277]: `bool` is not a collection action outcome
+  --> tests/ui/actions_collection_wrong_outcome.rs:18:1
+   |
+18 | #[actions]
+   | ^^^^^^^^^^ a collection action returns `Result<Changeset<Self>>`
+   |
+   = help: the trait `onrush_orm::CollectionOutcome<Post>` is not implemented for `bool`
+   = note: a collection action (a `#[action]` fn with no `&self`) returns `Result<Changeset<Self>>`: the engine creates one record of the resource from it, through the same create path as `create_with`
+help: the trait `onrush_orm::CollectionOutcome<R>` is implemented for `Changeset<R>`
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   | impl<R> CollectionOutcome<R> for Changeset<R> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: this error originates in the attribute macro `actions` (in Nightly builds, run with -Z macro-backtrace for more info)

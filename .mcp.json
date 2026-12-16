@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "rush-introspect": {
+      "type": "http",
+      "url": "http://localhost:4321/_introspect/mcp"
+    },
+    "rush-ai": {
+      "type": "http",
+      "url": "http://localhost:4321/mcp"
+    }
+  }
+}

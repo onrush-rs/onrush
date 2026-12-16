@@ -1,0 +1,5 @@
+error: duplicate `read_if` — declared earlier on this field; remove one (a repeated bound would otherwise silently keep only the last value)
+  --> tests/ui/read_if_twice.rs:12:32
+   |
+12 |     #[rush(read_if = managers, read_if = managers)]
+   |                                ^^^^^^^

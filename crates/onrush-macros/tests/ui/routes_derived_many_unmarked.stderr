@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: routes!: action `publish` is marked `#[action(many)]`: list it as `actions many publish`, which also declares its bulk route `POST <base>/publish`
+  --> tests/ui/routes_derived_many_unmarked.rs:32:50
+   |
+32 |     resources "/posts" => derived Post { actions publish; };
+   |                                                  ^^^^^^^ evaluation of `routes::_` failed here

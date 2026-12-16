@@ -1,0 +1,5 @@
+error: #[rush(hide(form))] on a writable `Uuid` column: no form could send it, and a create with no `Uuid` is refused. Make the column `Option<Uuid>`, make it `readonly` and `put` it, or keep it in the form
+ --> tests/ui/display_hide_form_uuid.rs:8:12
+  |
+8 |     #[rush(hide(form))]
+  |            ^^^^

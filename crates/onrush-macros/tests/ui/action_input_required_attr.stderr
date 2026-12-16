@@ -1,0 +1,5 @@
+error: `required` is not an input attribute: the type decides. A field that is not an `Option` is required, and `Option<T>` makes it optional
+ --> tests/ui/action_input_required_attr.rs:6:12
+  |
+6 |     #[rush(required)]
+  |            ^^^^^^^^

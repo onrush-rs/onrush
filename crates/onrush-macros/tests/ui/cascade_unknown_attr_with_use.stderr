@@ -1,0 +1,5 @@
+error: unknown #[rush(...)] field attribute `requird`; expected one of `required`, `min_length`, `max_length`, `min`, `max`, `email`, `url`, `one_of`, `readonly`, `parent`, `textarea`, `scale`, `default`, `label`, `title`, `hide`, `sequence`, `choices`, `read_if`, `references_unchecked`, `skip`, `private`, `actor`, `created_at`, `updated_at`, `lock_version`, `soft_delete`, `datetime`, `decimal`, `attachment` — did you mean `required`?
+  --> tests/ui/cascade_unknown_attr_with_use.rs:11:12
+   |
+11 |     #[rush(requird)]
+   |            ^^^^^^^

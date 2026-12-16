@@ -1,0 +1,8 @@
+fn editor() -> NestedEditor<__NAME__, __CHILD__> {
+    NestedEditor::new("/__PATH__", "lines", "forms/__MOD__.html")__OPTIONS__
+}
+
+pub async fn new(conn: Conn) -> Result<Response> { editor().new_page(conn).await }
+pub async fn edit(conn: Conn) -> Result<Response> { editor().edit(conn).await }
+pub async fn create(conn: Conn) -> Result<Response> { editor().create(conn).await }
+pub async fn update(conn: Conn) -> Result<Response> { editor().update(conn).await }

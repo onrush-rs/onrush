@@ -1,0 +1,5 @@
+error: routes!: nested `resources "/{post_id}/comments"` — a nested base must not contain placeholders (got `/{}/comments`); the parent's `{post_id}` is added for you
+  --> tests/ui/routes_nested_placeholder.rs:20:19
+   |
+20 |         resources "/{post_id}/comments" => CommentsController;
+   |                   ^^^^^^^^^^^^^^^^^^^^^

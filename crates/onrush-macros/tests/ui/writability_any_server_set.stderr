@@ -1,0 +1,8 @@
+error[E0599]: no method named `any` found for struct `FieldRef<Post, bool, ServerSet>` in the current scope
+  --> tests/ui/writability_any_server_set.rs:24:29
+   |
+24 |     let _ = Post::PUBLISHED.any();
+   |                             ^^^ method not found in `FieldRef<Post, bool, ServerSet>`
+   |
+   = note: the method was found for
+           - `FieldRef<M, T>`

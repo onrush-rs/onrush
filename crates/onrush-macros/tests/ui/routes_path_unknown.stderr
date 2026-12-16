@@ -1,0 +1,83 @@
+error: no route matches "/completely/unrelated/thing" — no declared route is close; check `routes!` and the pattern's `{name}`/`{}` placeholders
+  --> tests/ui/routes_path_unknown.rs:23:1
+   |
+23 | / onrush_web::routes! {
+24 | |     get "/posts"           => list_posts;
+25 | |     get "/posts/{id}/edit" => edit_post;
+26 | | }
+   | |_^
+...
+30 |       let _ = path!("/completely/unrelated/thing");
+   |               ------------------------------------ in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: no route matches "/posts/{}/edti" — did you mean "/posts/{}/edit"?
+  --> tests/ui/routes_path_unknown.rs:23:1
+   |
+23 | / onrush_web::routes! {
+24 | |     get "/posts"           => list_posts;
+25 | |     get "/posts/{id}/edit" => edit_post;
+26 | | }
+   | |_^
+...
+33 |       let _ = path!("/posts/{}/edti", 1);
+   |               -------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{}/edit") takes 1 path argument(s), plus optional `?key = value` query pairs — wrong number or shape of arguments
+  --> tests/ui/routes_path_unknown.rs:23:1
+   |
+23 | / onrush_web::routes! {
+24 | |     get "/posts"           => list_posts;
+25 | |     get "/posts/{id}/edit" => edit_post;
+26 | | }
+   | |_^
+...
+37 |       let _ = path!("/posts/{}/edit");
+   |               ----------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: no route matches "/completely/unrelated/thing" — no declared route is close; check `routes!` and the pattern's `{name}`/`{}` placeholders
+  --> tests/ui/routes_path_unknown.rs:23:1
+   |
+23 | / onrush_web::routes! {
+24 | |     get "/posts"           => list_posts;
+25 | |     get "/posts/{id}/edit" => edit_post;
+26 | | }
+   | |_^
+...
+42 |       let _ = path!("/completely/unrelated/thing", ?page = 2);
+   |               ----------------------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: no route matches "/posts/{post}/edit" — placeholder names must match the declaration exactly; did you mean "/posts/{id}/edit"? (the normalized spelling "/posts/{}/edit" is also accepted)
+  --> tests/ui/routes_path_unknown.rs:23:1
+   |
+23 | / onrush_web::routes! {
+24 | |     get "/posts"           => list_posts;
+25 | |     get "/posts/{id}/edit" => edit_post;
+26 | | }
+   | |_^
+...
+45 |       let _ = path!("/posts/{post}/edit", 1);
+   |               ------------------------------ in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!(...)'s first argument must be a string literal path pattern, not `42`
+  --> tests/ui/routes_path_unknown.rs:23:1
+   |
+23 | / onrush_web::routes! {
+24 | |     get "/posts"           => list_posts;
+25 | |     get "/posts/{id}/edit" => edit_post;
+26 | | }
+   | |_^
+...
+48 |       let _ = path!(42);
+   |               --------- in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)

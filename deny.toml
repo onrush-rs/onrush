@@ -1,0 +1,135 @@
+# `cargo-deny` configuration — checked in CI (see .github/workflows/ci.yml,
+# the `cargo-deny` job). Run locally with `cargo deny check` (`cargo install
+# cargo-deny` first). Docs: https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+# Only the default target's dependency graph is checked — this workspace has
+# no published cross-platform CI lane yet (see PRODUCT-GAPS-DELIVERY.md's
+# G-3 entry), so target-specific-only advisories on Windows/wasm-only deps
+# aren't independently surfaced here. `--target all` locally covers those.
+targets = []
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+    # --- Unmaintained (not vulnerabilities) — no upstream fix exists yet.
+    # Proposed owner: framework maintainer. Review by 2026-12-05 or the next
+    # relevant upgrade; reassess this exception when updating the dependency.
+    # Revisit each on its next `cargo deny check` failure as well.
+    "RUSTSEC-2025-0134", # rustls-pemfile, via toasty-driver-postgresql (toasty
+                         # 0.12's own dependency, still rustls-pemfile 2.2.0) — a migration path exists
+                         # (rustls-pki-types's PemObject trait) but it's
+                         # toasty's call to make, not ours.
+    "RUSTSEC-2024-0436", # paste, via netlink-packet-core (Linux-only), pulled
+                         # in by onrush-cluster's iroh/netwatch stack.
+    "RUSTSEC-2023-0089", # atomic-polyfill, same onrush-cluster stack, a
+                         # target-specific (embedded/no_std-adjacent)
+                         # transitive dependency.
+    "RUSTSEC-2026-0543", # chrono, unmaintained (no fixed release exists). onrush's
+                         # own crates moved to jiff; no onrush crate depends on chrono
+                         # any more. It is reached only through third-party crates:
+                         # object_store (onrush-storage-cloud) and, on Windows
+                         # targets only, wmi <- netwatch <- iroh / portmapper
+                         # (onrush-cluster). Review by 2027-01-15.
+    "RUSTSEC-2026-0542", # humantime, unmaintained because it wraps chrono; reached
+                         # only through object_store (onrush-storage-cloud).
+                         # Clears when object_store moves off it. Review with
+                         # chrono's entry above.
+
+    # (RUSTSEC-2026-0459, libsqlite3-sys 0.38 bundling SQLite < 3.54, is gone: toasty 0.12
+    # moved to rusqlite 0.43 / libsqlite3-sys 0.40, so the ignore matched nothing.)
+
+    # (The two quick-xml ignores that lived here — RUSTSEC-2026-0194 and -0195 —
+    # are gone: the tree resolves quick-xml 0.41.0 now, which is the fixed line
+    # they were waiting on, so both entries matched nothing. An ignore that no
+    # longer matches is not free: it is a standing suppression for an advisory
+    # nobody is checking any more, and it would silently re-suppress if
+    # resolution ever fell back to the vulnerable 0.37 line. `cargo deny check`
+    # fails on unmatched ignores, which is how they were noticed.)
+]
+
+[licenses]
+version = 2
+# Every permissive license actually present in the dependency tree (checked
+# via `cargo deny list` against the real lockfile, not guessed). A crate
+# whose declared license is an OR-expression (e.g. self_cell's "Apache-2.0 OR
+# GPL-2.0-only", r-efi's "MIT OR Apache-2.0 OR LGPL-2.1-or-later") passes via
+# whichever listed clause is on this list — no GPL/LGPL exception needed.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.8
+
+[licenses.private]
+# The example crates (`blog`, `site`) carry `publish = false` and no
+# `license` field — they're demo apps, not published crates, so they're
+# outside what this check is for.
+ignore = true
+
+[bans]
+# A large, actively-developed dependency tree naturally carries duplicate
+# major versions of common crates (rand 0.8/0.9/0.10, thiserror 1/2, digest
+# 0.10/0.11, …) pulled in transitively by different unrelated dependencies —
+# denying that outright here would fail CI on version skew this workspace
+# doesn't control. `warn` keeps it visible without blocking merges; a
+# dedicated dependency-deduplication pass is its own, separate effort.
+multiple-versions = "warn"
+# The default ("allow") — path/workspace deps with no version requirement
+# (e.g. the example apps' `onrush = { path = "../../crates/onrush" }`) are
+# exactly what a `wildcards = "deny"` lint flags, and are the normal,
+# intended shape for every in-workspace dependency here, not a real risk.
+wildcards = "allow"
+
+# --- Supply-chain incident, 2026-08-20 — RESOLVED UPSTREAM. The bans below stay.
+#
+# What happened: the crates.io account publishing `arrayref` was compromised. At
+# 07:15 UTC it yanked every version from 0.3.5 through 0.3.9 and published
+# 0.3.10, which added a *runtime* dependency on `proc-macro1` — a typosquat of
+# proc-macro2 whose BUILD dependencies were `ureq`, `rustls` and `base64`: an
+# HTTP client, TLS and encoding, available to a build script that `cargo build`
+# executes. `arrayref` is a ~300-line array-slicing crate that had no runtime
+# dependencies at all before this.
+#
+# The yank was the delivery mechanism, not collateral. blake3 requires
+# `arrayref ^0.3.5`, so yanking 0.3.5-0.3.9 left 0.3.10 as the only satisfiable
+# version, and `cargo deny`'s own `error[yanked]: ... (try 'cargo update -p
+# arrayref')` pointed at the payload. The same account's `append-only-vec@0.1.9`
+# and `internment@0.8.7` were trojaned the same way; neither is in this tree.
+#
+# Resolution (rust-lang blog, 2026-08-20): `arrayref@0.3.10` was live for 86
+# minutes (07:15-08:41 UTC) and has been deleted from crates.io along with
+# `proc-macro1` and the rest of the attacker's crates; 0.3.5-0.3.9 were
+# un-yanked. Verified against the sparse index, not just the announcement: every
+# 0.3.x now reads `yanked=false` and 0.3.10 is absent. So the `yanked` lane is
+# green again with this workspace still on 0.3.9, and nothing here had to move.
+#
+# The bans stay anyway. They cost nothing, they are the only thing standing
+# between a future `cargo update` and a name that was malicious once, and their
+# absence is what made the original window dangerous. `yanked = "deny"` above is
+# likewise deliberately unsuppressed: this incident is the argument for keeping
+# that signal loud, not for muting it.
+deny = [
+    { crate = "proc-macro1", reason = "Typosquat of proc-macro2 published 2026-08-20 with ureq/rustls/base64 as BUILD dependencies and a repository URL that 404s. Never legitimate; see the note above." },
+    { crate = "arrayref@0.3.10", reason = "The release that introduces proc-macro1. Stay on 0.3.9 despite its yank; see the note above." },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

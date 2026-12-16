@@ -1,0 +1,23 @@
+
+#[tokio::test]
+async fn __N___upload_round_trips_through_its_dedicated_route() {
+__CLIENT__
+__CREATE_STEP__
+    // The attachment field has its own multipart route, so the upload survives a
+    // validation re-render of the main form (a browser can't re-populate a file
+    // input); see the generated `upload___N__` handler.
+    client
+        .post_multipart(
+            __UPLOAD_PATH__,
+            &[],
+            &[("__N__", "upload.txt", "text/plain", b"hello attachment".as_slice())],
+        )
+        .await
+        .assert_redirect(__SHOW_PATH__);
+
+    client
+        .get(__SHOW_PATH__)
+        .await
+        .assert_ok()
+        .assert_text_contains(".bin");
+}

@@ -1,0 +1,13 @@
+error: unknown edge `rss`; the edges are `html`, `json` and `mcp` (`#[action(edges(json, mcp))]`; `edges(none)` projects the action onto no edge; leave `edges(..)` out to project it onto every edge)
+  --> tests/ui/actions_unknown_edge.rs:20:26
+   |
+20 |     #[action(edges(json, rss))]
+   |                          ^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_unknown_edge.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

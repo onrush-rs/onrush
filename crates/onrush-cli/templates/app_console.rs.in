@@ -1,0 +1,132 @@
+//! An interactive REPL over this app's own database — `rails console` /
+//! `iex -S mix`, adapted to a language that can't `eval`. Run with `rush console`
+//! (or `cargo run --bin console`).
+//!
+//! Every model this app declares with `#[derive(Resource)]` is available
+//! automatically — `connect_repo` (src/lib.rs) calls `register_all()`, which needs no per-model wiring (the
+//! `use __APP_SNAKE__ as _;` below is what makes that work: it links the app's own lib
+//! crate into this binary, so the inventory the derive macro populates isn't empty;
+//! don't remove it). `resources`
+//! lists registered resources, `schema <Name>` describes one; anything else is run
+//! as raw SQL against the exact connection the app itself would use — real
+//! read/write data access, not a restricted query language. There's no undo: this
+//! is the same trust level as `psql`/`sqlite3` against the app's own database, not
+//! a sandboxed tool.
+
+use onrush::prelude::*;
+use std::io::{self, BufRead, Write};
+
+#[allow(unused_imports)]
+use __APP_SNAKE__ as _;
+
+#[tokio::main]
+async fn main() -> onrush::Result<()> {
+    // A refusal (a bad variable, an in-memory `DATABASE_URL` in production) prints as one
+    // plain `error: <advice>` line and exits with code 1, as in `src/main.rs`.
+    onrush::exit_on_refusal(console().await)
+}
+
+async fn console() -> onrush::Result<()> {
+    let config = __APP_SNAKE__::app_config()?;
+    config.require_persistent_database()?;
+    let repo = __APP_SNAKE__::connect_configured_repo(&config).await?;
+
+    println!("onrush console — `help` for commands, `exit` (or Ctrl-D) to quit.");
+    let stdin = io::stdin();
+    let mut lines = stdin.lock().lines();
+    loop {
+        print!("> ");
+        io::stdout().flush().ok();
+        let Some(line) = lines.next() else {
+            println!();
+            break; // EOF (Ctrl-D)
+        };
+        // A read error (e.g. a pasted non-UTF-8 byte sequence) shouldn't kill the
+        // session any more than a bad query does — print it and keep going.
+        let input = match line {
+            Ok(input) => input,
+            Err(e) => {
+                println!("  input error: {e}");
+                continue;
+            }
+        };
+        let input = input.trim();
+        if input.is_empty() {
+            continue;
+        }
+        match input {
+            "exit" | "quit" => break,
+            "help" => print_help(),
+            "resources" => print_resources(),
+            "schema" => println!("  usage: schema <Name> — see `resources` for the registered names"),
+            _ if input.starts_with("schema ") => print_schema(input["schema ".len()..].trim()),
+            sql => run_sql(&repo, sql).await,
+        }
+    }
+    Ok(())
+}
+
+fn print_help() {
+    println!("  resources          list every registered resource");
+    println!("  schema <Name>      describe one resource's fields, types, and constraints");
+    println!("  <SQL>              anything else runs as SQL against this app's own connection");
+    println!("  exit | quit        leave the console (Ctrl-D also works)");
+}
+
+fn print_resources() {
+    let mut schemas = onrush::orm::schemas();
+    if schemas.is_empty() {
+        println!("  (no resources registered — generate one with `rush gen resource`)");
+        return;
+    }
+    schemas.sort_by_key(|s| s.name);
+    for schema in schemas {
+        println!("  {:<24} {} field(s)", schema.name, schema.queryable_fields.len());
+    }
+}
+
+fn print_schema(name: &str) {
+    let Some(schema) = onrush::orm::schemas().into_iter().find(|s| s.name == name) else {
+        println!("  no such resource {name:?} — see `resources` for the registered names");
+        return;
+    };
+    println!("{}", schema.name);
+    // `queryable_fields` (not `fields`) — the superset raw SQL actually sees: the
+    // mass-assignable columns `fields` covers, plus the #[key] id column and any
+    // framework-managed timestamps `fields` deliberately excludes.
+    for field in schema.queryable_fields {
+        println!("  {:<20} {:?}", field.name, field.field_type);
+        for constraint in field.constraints {
+            println!("      {constraint:?}");
+        }
+    }
+}
+
+async fn run_sql(repo: &Repo, sql: &str) {
+    // Toasty's own driver can panic deep inside a connection task on some
+    // driver-level errors (a typo'd table name, on sqlite) instead of returning an
+    // Err — isolate each query in its own task so one bad query prints a message
+    // instead of taking the whole console down with it. `Repo` is a cheap Arc
+    // handle, so cloning it into the task is free.
+    let repo = repo.clone();
+    let sql = sql.to_string();
+    let outcome = tokio::spawn(async move {
+        let mut conn = repo.db().connection().await?;
+        toasty::sql::query(&sql).exec(&mut conn).await
+    })
+    .await;
+    match outcome {
+        // "OK" up front: an INSERT/UPDATE/DELETE also reports 0 rows on success (it
+        // has none to return), so a bare "(0 rows)" would read like an empty SELECT.
+        Ok(Ok(rows)) if rows.is_empty() => println!("  OK (0 rows)"),
+        // Each row comes back as one Record value; print its fields, not the
+        // wrapper, so a row reads as `[I64(1), String("hi")]` instead of
+        // `Record(ValueRecord { fields: [...] })`.
+        Ok(Ok(rows)) => rows.iter().for_each(|row| match row {
+            toasty::stmt::Value::Record(r) => println!("  {:?}", r.fields),
+            other => println!("  {other:?}"),
+        }),
+        Ok(Err(e)) => println!("  SQL error: {e}"),
+        Err(e) => println!("  SQL error: {e}"),
+    }
+}

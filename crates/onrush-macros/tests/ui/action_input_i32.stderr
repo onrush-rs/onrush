@@ -1,0 +1,5 @@
+error: `i32` is not supported: an integer field is `i64`, as on a resource (ADR 0004, G7). Use `i64` with `#[rush(min = .., max = ..)]` for a range
+ --> tests/ui/action_input_i32.rs:6:8
+  |
+6 |     n: i32,
+  |        ^^^

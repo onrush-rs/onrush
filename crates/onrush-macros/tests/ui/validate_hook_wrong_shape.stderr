@@ -1,0 +1,8 @@
+error[E0308]: mismatched types
+ --> tests/ui/validate_hook_wrong_shape.rs:9:19
+  |
+9 | #[rush(validate = not_a_hook)]
+  |                   ^^^^^^^^^^ expected fn pointer, found fn item
+  |
+  = note: expected fn pointer `fn(Changeset<Post>) -> Changeset<Post>`
+                found fn item `fn(i64) -> i64 {not_a_hook}`

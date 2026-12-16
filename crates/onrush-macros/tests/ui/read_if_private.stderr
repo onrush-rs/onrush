@@ -1,0 +1,5 @@
+error: #[rush(read_if = ..)] cannot go on a #[rush(private)] column: nobody reads it
+  --> tests/ui/read_if_private.rs:12:21
+   |
+12 |     #[rush(private, read_if = managers)]
+   |                     ^^^^^^^

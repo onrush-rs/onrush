@@ -1,0 +1,15 @@
+{% extends "onrush:layout" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="resource-header">
+  <h1>{{ title }}</h1>
+</header>
+<p>Scan this with your authenticator app (Google Authenticator, 1Password, ...), or enter
+the secret by hand if it cannot scan a link:</p>
+<p><code>{{ secret }}</code></p>
+{# The router builds this `otpauth://` URI (every part percent-encoded), so it is not user text.
+   `sanitize_url` would turn the link into `#`, because `otpauth` is not a web scheme. #}
+<p><a href="{{ uri }}">{{ uri }}</a></p>
+<p>Then enter the 6-digit code it shows to finish setting up two-factor authentication.</p>
+{{ form }}
+{% endblock %}

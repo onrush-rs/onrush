@@ -1,0 +1,5 @@
+error: `#[onrush::resource]` already provides `Debug` (it redacts `#[rush(private)]` fields): remove it from this `#[derive(..)]`
+ --> tests/ui/resource_attr_derive_debug.rs:4:10
+  |
+4 | #[derive(Debug)]
+  |          ^^^^^

@@ -1,0 +1,5 @@
+error: #[rush(required)] on the #[rush(parent)] foreign key validates nothing: the server stamps the parent key from the parent the request is nested under, so it is never cast or validated as client input — drop the constraint
+  --> tests/ui/parent_with_constraint.rs:18:20
+   |
+18 |     #[rush(parent, required)]
+   |                    ^^^^^^^^

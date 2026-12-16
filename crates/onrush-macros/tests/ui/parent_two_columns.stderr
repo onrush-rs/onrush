@@ -1,0 +1,5 @@
+error: a resource has at most one #[rush(parent)] column — it names the one parent the resource is nested under (a second parent would make the URL, the stamped key and the scope check ambiguous)
+  --> tests/ui/parent_two_columns.rs:21:12
+   |
+21 |     #[rush(parent)]
+   |            ^^^^^^

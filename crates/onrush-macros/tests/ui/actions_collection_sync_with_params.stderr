@@ -1,0 +1,13 @@
+error: sync collection action `draft` takes no parameters (it has no `&self`); make it `async fn draft(ctx: &ActionContext)` to read the arguments or other rows
+  --> tests/ui/actions_collection_sync_with_params.rs:21:14
+   |
+21 |     fn draft(ctx: &ActionContext) -> Result<Changeset<Self>> {
+   |              ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_collection_sync_with_params.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

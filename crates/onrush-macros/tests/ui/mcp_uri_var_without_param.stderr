@@ -1,0 +1,5 @@
+error: uri template declares {id} but the function has no `id` parameter
+ --> tests/ui/mcp_uri_var_without_param.rs:7:22
+  |
+7 | #[mcp_resource(uri = "note://{id}")]
+  |                      ^^^^^^^^^^^^^

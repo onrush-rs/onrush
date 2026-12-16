@@ -1,0 +1,5 @@
+error: `one_of` needs at least one value — an empty list would reject every input
+ --> tests/ui/one_of_empty.rs:9:21
+  |
+9 |     #[rush(one_of = [])]
+  |                     ^^

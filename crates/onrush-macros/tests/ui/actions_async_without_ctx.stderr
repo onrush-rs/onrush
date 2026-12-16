@@ -1,0 +1,13 @@
+error: async action `publish` must be `async fn publish(&self, ctx: &ActionContext) -> Result<Changeset<Self>>`; a sync action is `fn publish(&self) -> Result<Changeset<Self>>`
+  --> tests/ui/actions_async_without_ctx.rs:21:22
+   |
+21 |     async fn publish(&self) -> Result<Changeset<Self>> {
+   |                      ^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_async_without_ctx.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

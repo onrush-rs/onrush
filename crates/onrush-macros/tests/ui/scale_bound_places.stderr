@@ -1,0 +1,5 @@
+error: `min = 0.001` has more decimal places than `scale = 2`: no value of this field can equal it
+ --> tests/ui/scale_bound_places.rs:9:23
+  |
+9 |     #[rush(scale = 2, min = 0.001)]
+  |                       ^^^

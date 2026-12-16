@@ -1,0 +1,15 @@
+error[E0308]: mismatched types
+  --> tests/ui/relation_filter_wrong_model.rs:30:32
+   |
+30 |     let _ = Post::COMMENTS.any(Post::TITLE.eq("x"));
+   |                            --- ^^^^^^^^^^^^^^^^^^^ expected `Filter<Comment>`, found `Filter<Post>`
+   |                            |
+   |                            arguments to this method are incorrect
+   |
+   = note: expected struct `onrush_orm::Filter<Comment>`
+              found struct `onrush_orm::Filter<Post>`
+note: method defined here
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   |     pub fn any(self, filter: Filter<T>) -> Filter<M> {
+   |            ^^^

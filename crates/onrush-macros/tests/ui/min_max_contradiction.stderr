@@ -1,0 +1,5 @@
+error: #[rush(min = 10, max = 5)] is contradictory — min must be <= max, or no value could ever pass validation
+  --> tests/ui/min_max_contradiction.rs:11:12
+   |
+11 |     #[rush(min = 10, max = 5)]
+   |            ^^^

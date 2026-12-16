@@ -1,0 +1,23 @@
+error[E0277]: #[rush(required)] on a `bool` field can never express "must be checked"
+  --> tests/ui/required_on_bool.rs:12:16
+   |
+12 |     published: bool,
+   |                ^^^^ the trait `RequiredConstraint` is not implemented for `bool`
+   |
+   = note: a checkbox submits `false` when unchecked (never blank), so `required` would always pass; drop `required` (a bool column simply defaults to false), use `Option<bool>` for a tri-state "must answer" field, or add a custom validation for must-accept-terms semantics
+   = help: the following other types implement trait `RequiredConstraint`:
+             f64
+             i64
+             onrush_orm::Decimal
+             onrush_orm::prelude::Uuid
+             std::option::Option<T>
+             std::string::String
+note: required by a bound in `__rush_assert_required_constraint`
+  --> tests/ui/required_on_bool.rs:6:32
+   |
+ 6 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^ required by this bound in `__rush_assert_required_constraint`
+...
+11 |     #[rush(required)]
+   |            -------- required by a bound in this function
+   = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,0 +1,16 @@
+{#
+  Ejected from the built-in `onrush:resource/form.html` by `rush eject`: this copy is yours to edit.
+  Same output as the built-in until you change it.
+  Context: title, resource, form, record, is_new, index_url. Every page also gets `resource` and `title`.
+  `rush_ui` holds the built-in words of the page, in the language of the visitor: keep `{{ rush_ui.* }}` to keep the translations.
+  `ResourcePages::extend_context` adds more keys (see the pages file `rush eject --pages` writes).
+  The context is a public contract: "Templates and the context they receive" in the
+  `onrush::crud` module docs, and "Derived pages" in docs/src/controllers-routing.md.
+-#}
+{% extends "onrush:layout" %}
+{% block content %}
+<header class="resource-header">
+  <h1>{{ title }}</h1>
+</header>
+{{ form }}
+{% endblock %}

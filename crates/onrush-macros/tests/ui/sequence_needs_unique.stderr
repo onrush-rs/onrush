@@ -1,0 +1,5 @@
+error: #[rush(sequence)] needs `#[unique]` on `number`: the database must refuse a repeated number
+ --> tests/ui/sequence_needs_unique.rs:8:12
+  |
+8 |     #[rush(sequence)]
+  |            ^^^^^^^^

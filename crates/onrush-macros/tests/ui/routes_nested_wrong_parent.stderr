@@ -1,0 +1,9 @@
+error[E0080]: evaluation panicked: routes!: `Comment` is nested under `Page`, but its #[rush(parent)] relation names a different model: point its `BelongsTo<..>` at `Page`, or nest it under its own parent
+  --> tests/ui/routes_nested_wrong_parent.rs:39:1
+   |
+39 | / onrush_web::routes! {
+40 | |     resources "/pages" => derived Page {
+41 | |         resources "/comments" => derived Comment;
+42 | |     }
+43 | | }
+   | |_^ evaluation of `routes::_` failed here

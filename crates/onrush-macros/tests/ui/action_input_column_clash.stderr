@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: the input field `title` of action `retitle` has the name of a column of this resource: an input is not a column. Rename the input field, or name a column with `args(Resource::COLUMN)` (it is written to the row)
+  --> tests/ui/action_input_column_clash.rs:26:31
+   |
+26 |     fn retitle(&self, input: &Retitle) -> Result<Changeset<Self>> {
+   |                               ^^^^^^^ evaluation of `_` failed here

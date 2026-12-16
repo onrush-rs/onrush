@@ -1,0 +1,5 @@
+error: #[rush(required)] on a #[rush(readonly)] field validates nothing: `readonly` removes the field from the client-writable surface, so a client never sends it: `required` and `textarea` describe client input — drop the constraint (the other rules, such as `one_of`, check the server `put`)
+  --> tests/ui/readonly_required.rs:10:22
+   |
+10 |     #[rush(readonly, required, one_of = ["open", "paid"])]
+   |                      ^^^^^^^^

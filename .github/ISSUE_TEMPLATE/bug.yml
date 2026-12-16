@@ -1,0 +1,27 @@
+name: Bug report
+description: Reproduce a problem in a small app or the framework.
+body:
+  - type: markdown
+    attributes:
+      value: "Use [private reporting](https://github.com/onrush-rs/onrush/blob/main/SECURITY.md) for security issues. Use synthetic records and remove secrets."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include rush --version, rustc --version, OS, database and enabled features.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with rush new if possible. Include any code changes.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: Include the first relevant error with private values removed.
+    validations:
+      required: true

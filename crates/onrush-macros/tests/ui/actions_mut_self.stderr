@@ -1,0 +1,13 @@
+error: action `publish` takes `&mut self`, but an action does not mutate the record: it returns the `Changeset` to apply (`Ok(Changeset::new().put(..))`); take `&self`
+  --> tests/ui/actions_mut_self.rs:22:16
+   |
+22 |     fn publish(&mut self) -> Result<Changeset<Self>> {
+   |                ^^^^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_mut_self.rs:5:5
+  |
+5 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

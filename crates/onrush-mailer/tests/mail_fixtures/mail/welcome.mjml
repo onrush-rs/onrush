@@ -1,0 +1,10 @@
+<mjml>
+  <mj-body>
+    <mj-section>
+      <mj-column>
+        <mj-text>Hello {{ name }}, welcome aboard!</mj-text>
+        <mj-text><a href="https://example.com/start">Get started</a></mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

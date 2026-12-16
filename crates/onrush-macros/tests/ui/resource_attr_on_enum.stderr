@@ -1,0 +1,5 @@
+error: #[onrush::resource] can only be applied to a struct with named fields
+ --> tests/ui/resource_attr_on_enum.rs:3:6
+  |
+3 | enum Post {
+  |      ^^^^

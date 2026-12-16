@@ -1,0 +1,59 @@
+error: no route matches "/posts/{}/commnets" — did you mean "/posts/{}/comments"?
+  --> tests/ui/routes_nested_path_typo.rs:18:1
+   |
+18 | / onrush_web::routes! {
+19 | |     resources "/posts" => PostsController {
+20 | |         resources "/comments" => CommentsController;
+21 | |     }
+22 | | }
+   | |_^
+...
+26 |       let _ = path!("/posts/{}/commnets", 1);
+   |               ------------------------------ in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: no route matches "/comments/{}" — no declared route is close; check `routes!` and the pattern's `{name}`/`{}` placeholders
+  --> tests/ui/routes_nested_path_typo.rs:18:1
+   |
+18 | / onrush_web::routes! {
+19 | |     resources "/posts" => PostsController {
+20 | |         resources "/comments" => CommentsController;
+21 | |     }
+22 | | }
+   | |_^
+...
+28 |       let _ = path!("/comments/{}", 1);
+   |               ------------------------ in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{}/comments/{}") takes 2 path argument(s), plus optional `?key = value` query pairs — wrong number or shape of arguments
+  --> tests/ui/routes_nested_path_typo.rs:18:1
+   |
+18 | / onrush_web::routes! {
+19 | |     resources "/posts" => PostsController {
+20 | |         resources "/comments" => CommentsController;
+21 | |     }
+22 | | }
+   | |_^
+...
+30 |       let _ = path!("/posts/{}/comments/{}", 1);
+   |               --------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: no route matches "/posts/{post}/comments" — placeholder names must match the declaration exactly; did you mean "/posts/{post_id}/comments"? (the normalized spelling "/posts/{}/comments" is also accepted)
+  --> tests/ui/routes_nested_path_typo.rs:18:1
+   |
+18 | / onrush_web::routes! {
+19 | |     resources "/posts" => PostsController {
+20 | |         resources "/comments" => CommentsController;
+21 | |     }
+22 | | }
+   | |_^
+...
+32 |       let _ = path!("/posts/{post}/comments", 1);
+   |               ---------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `::onrush_web::__onrush_no_route` which comes from the expansion of the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,0 +1,5 @@
+error: `available` is declared twice
+  --> tests/ui/actions_available_twice.rs:25:42
+   |
+25 |     #[action(available = Self::is_draft, available = Self::is_draft)]
+   |                                          ^^^^^^^^^

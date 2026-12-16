@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: `ctx.required_arg(Post::BODY)` in action `retitle` reads an argument that the action does not declare, so it is always a `500`: add it to `#[action(args(..))]`
+  --> tests/ui/actions_ctx_required_arg_undeclared.rs:19:34
+   |
+19 |         let _ = ctx.required_arg(Post::BODY)?;
+   |                                  ^^^^ evaluation of `_` failed here

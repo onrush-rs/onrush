@@ -1,0 +1,5 @@
+error: #[rush(read_if = ..)] cannot go on a #[rush(label)] column: its text names the row in every reference and picker, for every viewer. Label the row with another column
+  --> tests/ui/read_if_label.rs:12:19
+   |
+12 |     #[rush(label, read_if = managers)]
+   |                   ^^^^^^^

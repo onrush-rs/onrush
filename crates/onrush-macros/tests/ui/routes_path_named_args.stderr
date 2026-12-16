@@ -1,0 +1,97 @@
+error: path!("/posts/{post_id}/comments/{id}"): `name = value` arguments must use the declared placeholder names, in declared order: post_id, id
+  --> tests/ui/routes_path_named_args.rs:10:1
+   |
+10 | / onrush_web::routes! {
+11 | |     get "/posts/{post_id}/comments/{id}" => show;
+12 | |     get "/posts/{id}"                    => show;
+13 | | }
+   | |_^
+...
+17 |       let _ = path!("/posts/{post_id}/comments/{id}", post = 1, id = 2);
+   |               --------------------------------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{post_id}/comments/{id}"): `name = value` arguments must use the declared placeholder names, in declared order: post_id, id
+  --> tests/ui/routes_path_named_args.rs:10:1
+   |
+10 | / onrush_web::routes! {
+11 | |     get "/posts/{post_id}/comments/{id}" => show;
+12 | |     get "/posts/{id}"                    => show;
+13 | | }
+   | |_^
+...
+20 |       let _ = path!("/posts/{post_id}/comments/{id}", id = 2, post_id = 1);
+   |               ------------------------------------------------------------ in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{post_id}/comments/{id}"): `name = value` arguments must use the declared placeholder names, in declared order: post_id, id
+  --> tests/ui/routes_path_named_args.rs:10:1
+   |
+10 | / onrush_web::routes! {
+11 | |     get "/posts/{post_id}/comments/{id}" => show;
+12 | |     get "/posts/{id}"                    => show;
+13 | | }
+   | |_^
+...
+23 |       let _ = path!("/posts/{post_id}/comments/{id}", post_id = 1, 2);
+   |               ------------------------------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{id}"): `name = value` arguments must use the declared placeholder names, in declared order: id
+  --> tests/ui/routes_path_named_args.rs:10:1
+   |
+10 | / onrush_web::routes! {
+11 | |     get "/posts/{post_id}/comments/{id}" => show;
+12 | |     get "/posts/{id}"                    => show;
+13 | | }
+   | |_^
+...
+26 |       let _ = path!("/posts/{id}", slug = 1, ?page = 2);
+   |               ----------------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{post_id}/comments/{id}"): `name = value` arguments must use the declared placeholder names, in declared order: post_id, id
+  --> tests/ui/routes_path_named_args.rs:10:1
+   |
+10 | / onrush_web::routes! {
+11 | |     get "/posts/{post_id}/comments/{id}" => show;
+12 | |     get "/posts/{id}"                    => show;
+13 | | }
+   | |_^
+...
+29 |       let _ = path!("/posts/{post_id}/comments/{id}", post_id = 1);
+   |               ---------------------------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{post_id}/comments/{id}"): `name = value` arguments must use the declared placeholder names, in declared order: post_id, id
+  --> tests/ui/routes_path_named_args.rs:10:1
+   |
+10 | / onrush_web::routes! {
+11 | |     get "/posts/{post_id}/comments/{id}" => show;
+12 | |     get "/posts/{id}"                    => show;
+13 | | }
+   | |_^
+...
+33 |       let _ = path!("/posts/{post_id}/comments/{id}", 1, id = 2);
+   |               -------------------------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: path!("/posts/{}/comments/{}"): `name = value` arguments need the declared, named spelling of this pattern; the normalized `{}` spelling takes positional arguments only
+  --> tests/ui/routes_path_named_args.rs:10:1
+   |
+10 | / onrush_web::routes! {
+11 | |     get "/posts/{post_id}/comments/{id}" => show;
+12 | |     get "/posts/{id}"                    => show;
+13 | | }
+   | |_^
+...
+36 |       let _ = path!("/posts/{}/comments/{}", post_id = 1, id = 2);
+   |               --------------------------------------------------- in this macro invocation
+   |
+   = note: this error originates in the macro `path` (in Nightly builds, run with -Z macro-backtrace for more info)

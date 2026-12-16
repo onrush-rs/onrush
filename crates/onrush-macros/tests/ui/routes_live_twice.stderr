@@ -1,0 +1,5 @@
+error: routes!: `live;` is listed twice
+  --> tests/ui/routes_live_twice.rs:14:48
+   |
+14 |     resources "/posts" => derived Post { live; live; };
+   |                                                ^^^^

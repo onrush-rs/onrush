@@ -1,0 +1,16 @@
+error[E0308]: mismatched types
+  --> tests/ui/actions_ctx_arg_other_model.rs:27:25
+   |
+23 | #[actions]
+   | ---------- arguments to this function are incorrect
+...
+27 |         let _ = ctx.arg(Comment::BODY)?;
+   |                         ^^^^^^^^^^^^^ expected `FieldRef<Post, _, _>`, found `FieldRef<Comment, String>`
+   |
+   = note: expected struct `FieldRef<Post, _, _>`
+              found struct `FieldRef<Comment, std::string::String, Writable>`
+note: function defined here
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   |     pub const fn arg_name<M, T, W>(field: crate::FieldRef<M, T, W>) -> &'static str {
+   |                  ^^^^^^^^

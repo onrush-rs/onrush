@@ -1,0 +1,59 @@
+{% extends "onrush:layout" %}
+{% block content %}
+{{ live_open }}<header class="resource-header">
+  <h1>{{ title }}</h1>
+</header>
+{% if errors %}
+<ul class="form-errors" role="alert">
+{% for message in errors %}  <li>{{ message }}</li>
+{% endfor %}</ul>
+{% endif %}
+{{ details }}
+<p class="resource-links">
+  {% if can.edit %}<a href="{{ edit_url }}">{{ rush_ui.edit }}</a>{% endif %}
+  <a href="{{ index_url }}">{{ rush_ui.back_to_index }}</a>
+</p>
+{% for child in children %}{% if child.inline %}
+<section class="resource-child">
+  <h2><a href="{{ child.url | sanitize_url }}">{{ child.label }}</a></h2>
+  {% if child.table %}{{ child.table }}{% else %}<p>{{ child.empty }}</p>{% endif %}
+  <p class="resource-links">
+    {% if child.more %}<a href="{{ child.url | sanitize_url }}">{{ child.view_all }}</a>{% endif %}
+    {% if child.can_create %}<a href="{{ child.new_url | sanitize_url }}">{{ child.new_label }}</a>{% endif %}
+  </p>
+</section>
+{% endif %}{% endfor %}
+{% set links = children | rejectattr("inline") | list %}
+{% if links %}<nav class="resource-children" aria-label="{{ rush_ui.related }}">
+  <ul>{% for child in links %}
+    <li><a href="{{ child.url | sanitize_url }}">{{ child.label }}</a></li>{% endfor %}
+  </ul>
+</nav>{% endif %}
+{% for action in actions %}{% if action.allowed %}
+<section class="resource-action">
+  <h2>{{ action.label }}</h2>
+  {% if action.description %}<p>{{ action.description }}</p>{% endif %}
+  {{ action.form }}
+</section>
+{% endif %}{% endfor %}
+{% if can.destroy %}<section class="resource-danger">
+  {{ delete_form }}
+</section>{% endif %}
+{% if history %}<section class="resource-history">
+  <h2>{{ rush_ui.history }}</h2>
+  <table>
+    <thead><tr><th>{{ rush_ui.history_when }}</th><th>{{ rush_ui.history_who }}</th><th>{{ rush_ui.history_what }}</th><th>{{ rush_ui.history_changes }}</th></tr></thead>
+    <tbody>{% for entry in history %}
+      <tr>
+        <td>{{ entry.when }}</td>
+        <td>{{ entry.actor }}{% if entry.impersonator %} {{ rush_ui.history_by | replace("{name}", entry.impersonator) }}{% endif %}</td>
+        <td>{{ entry.operation }}</td>
+        <td>{% for change in entry.changes %}
+          <div>{{ change.field }}{% if change.redacted %}: {{ rush_ui.history_changed_unrecorded }}{% else %}:{% if change.before is not none %} {{ change.before }} &rarr;{% endif %} {{ change.after }}{% endif %}</div>{% endfor %}
+        </td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</section>{% endif %}
+{{ live_close }}
+{% endblock %}

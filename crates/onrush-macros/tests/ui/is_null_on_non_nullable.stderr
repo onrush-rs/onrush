@@ -1,0 +1,8 @@
+error[E0599]: no method named `is_null` found for struct `FieldRef<Post, std::string::String>` in the current scope
+  --> tests/ui/is_null_on_non_nullable.rs:15:25
+   |
+15 |     let _ = Post::TITLE.is_null();
+   |                         ^^^^^^^ method not found in `FieldRef<Post, std::string::String>`
+   |
+   = note: the method was found for
+           - `FieldRef<M, std::option::Option<T>, W>`

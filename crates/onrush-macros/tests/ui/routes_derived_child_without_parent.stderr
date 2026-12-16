@@ -1,0 +1,9 @@
+error[E0080]: evaluation panicked: routes!: `Comment` is a derived nested resource but declares no #[rush(parent)] column: mark its foreign key to the parent `#[rush(parent)] post_id: Uuid` (next to the `#[belongs_to(key = post_id, references = id)]` relation) so the engine can stamp and scope it
+  --> tests/ui/routes_derived_child_without_parent.rs:29:1
+   |
+29 | / onrush_web::routes! {
+30 | |     resources "/posts" => derived Post {
+31 | |         resources "/comments" => derived Comment;
+32 | |     }
+33 | | }
+   | |_^ evaluation of `routes::_` failed here

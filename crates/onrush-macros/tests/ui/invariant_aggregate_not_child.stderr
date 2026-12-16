@@ -1,0 +1,22 @@
+error[E0277]: the trait bound `Payment: onrush_orm::__ChildOf<Shop>` is not satisfied
+  --> tests/ui/invariant_aggregate_not_child.rs:35:39
+   |
+35 |     #[invariant(aggregate, touched_by(Payment))]
+   |                                       ^^^^^^^ unsatisfied trait bound
+   |
+help: the trait `__ChildOf<Shop>` is not implemented for `Payment`
+      but trait `__ChildOf<Order>` is implemented for it
+  --> tests/ui/invariant_aggregate_not_child.rs:21:32
+   |
+21 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^
+   = help: for that trait implementation, expected `Order`, found `Shop`
+note: required by a bound in `__rush_aggregate_toucher_is_a_child`
+  --> tests/ui/invariant_aggregate_not_child.rs:33:1
+   |
+33 | #[actions]
+   | ^^^^^^^^^^ required by this bound in `__rush_aggregate_toucher_is_a_child`
+...
+36 |     async fn add(_shop: &Shop, _ctx: &mut onrush_orm::InvariantCtx<'_>) -> onrush_orm::Result<()> {
+   |     ----- required by a bound in this function
+   = note: this error originates in the derive macro `Resource` which comes from the expansion of the attribute macro `actions` (in Nightly builds, run with -Z macro-backtrace for more info)

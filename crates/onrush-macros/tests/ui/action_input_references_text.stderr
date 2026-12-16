@@ -1,0 +1,5 @@
+error: `references` needs a `Uuid` or `i64` input (the key of the resource): the form offers a `<select>` of its rows
+  --> tests/ui/action_input_references_text.rs:14:12
+   |
+14 |     #[rush(references = Product)]
+   |            ^^^^^^^^^^

@@ -1,0 +1,166 @@
+error[E0277]: this column is not mass-assignable: `cast` cannot copy it from params
+  --> tests/ui/writability_other_paths.rs:25:52
+   |
+25 |     let _ = Changeset::<Post>::new().cast(&params, Post::CREATED_AT);
+   |                                      ----          ^^^^^^^^^^^^^^^^ not a writable input column
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `MassAssignable` is not implemented for `Managed`
+   = note: `cast` copies only the writable columns; set a `readonly`, `private`, `actor`, `parent` or attachment column server-side with `put`; the server writes a managed column (key, timestamps, `soft_delete`, `skip`) itself
+help: the trait `MassAssignable` is implemented for `Writable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl MassAssignable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `FieldRef<Post, i64, Managed>` to implement `CastList<Post>`
+note: required by a bound in `onrush_orm::Changeset::<R>::cast`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn cast(self, params: &BTreeMap<String, String>, fields: impl CastList<R>) -> Self {
+   |                                                                       ^^^^^^^^^^^ required by this bound in `Changeset::<R>::cast`
+
+error[E0277]: this column is managed by the framework: a changeset cannot set it
+  --> tests/ui/writability_other_paths.rs:26:60
+   |
+26 |     let _ = Changeset::<Post>::new().validate_confirmation(Post::CREATED_AT, Post::UPDATED_AT);
+   |                                      --------------------- ^^^^^^^^^^^^^^^^ a managed column (`#[key]`, `created_at`, `updated_at`, `soft_delete` or `skip`)
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `Settable` is not implemented for `Managed`
+   = note: the server writes this column itself, so a changeset cannot set, cast or validate it; for a deliberate server-side write use `repo.db()` and say why in a comment
+help: the following other types implement trait `Settable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl Settable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `Writable`
+   | impl Settable for ServerSet {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `ServerSet`
+note: required by a bound in `onrush_orm::Changeset::<R>::validate_confirmation`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn validate_confirmation<T, W1: Settable, W2: Settable>(
+   |                                         ^^^^^^^^ required by this bound in `Changeset::<R>::validate_confirmation`
+
+error[E0277]: this column is managed by the framework: a changeset cannot set it
+  --> tests/ui/writability_other_paths.rs:26:78
+   |
+26 |     let _ = Changeset::<Post>::new().validate_confirmation(Post::CREATED_AT, Post::UPDATED_AT);
+   |                                      ---------------------                   ^^^^^^^^^^^^^^^^ a managed column (`#[key]`, `created_at`, `updated_at`, `soft_delete` or `skip`)
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `Settable` is not implemented for `Managed`
+   = note: the server writes this column itself, so a changeset cannot set, cast or validate it; for a deliberate server-side write use `repo.db()` and say why in a comment
+help: the following other types implement trait `Settable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl Settable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `Writable`
+   | impl Settable for ServerSet {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `ServerSet`
+note: required by a bound in `onrush_orm::Changeset::<R>::validate_confirmation`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn validate_confirmation<T, W1: Settable, W2: Settable>(
+   |                                                       ^^^^^^^^ required by this bound in `Changeset::<R>::validate_confirmation`
+
+error[E0277]: this column is managed by the framework: a changeset cannot set it
+  --> tests/ui/writability_other_paths.rs:27:52
+   |
+27 |     let _ = Changeset::<Post>::new().validate_with(Post::ID, "no", |_| true);
+   |                                      ------------- ^^^^^^^^ a managed column (`#[key]`, `created_at`, `updated_at`, `soft_delete` or `skip`)
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `Settable` is not implemented for `Managed`
+   = note: the server writes this column itself, so a changeset cannot set, cast or validate it; for a deliberate server-side write use `repo.db()` and say why in a comment
+help: the following other types implement trait `Settable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl Settable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `Writable`
+   | impl Settable for ServerSet {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `ServerSet`
+note: required by a bound in `onrush_orm::Changeset::<R>::validate_with`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn validate_with<T: ReadValue, W: Settable>(
+   |                                           ^^^^^^^^ required by this bound in `Changeset::<R>::validate_with`
+
+error[E0277]: this column is managed by the framework: a changeset cannot set it
+  --> tests/ui/writability_other_paths.rs:28:70
+   |
+28 |     let _ = Changeset::<Post>::new().validate_required((Post::TITLE, Post::UPDATED_AT));
+   |                                      -----------------               ^^^^^^^^^^^^^^^^ a managed column (`#[key]`, `created_at`, `updated_at`, `soft_delete` or `skip`)
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `Settable` is not implemented for `Managed`
+   = note: the server writes this column itself, so a changeset cannot set, cast or validate it; for a deliberate server-side write use `repo.db()` and say why in a comment
+help: the following other types implement trait `Settable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl Settable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `Writable`
+   | impl Settable for ServerSet {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `ServerSet`
+   = note: required for `(FieldRef<Post, std::string::String>, FieldRef<Post, i64, Managed>)` to implement `FieldList<Post>`
+note: required by a bound in `onrush_orm::Changeset::<R>::validate_required`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn validate_required(self, fields: impl FieldList<R>) -> Self {
+   |                                                 ^^^^^^^^^^^^ required by this bound in `Changeset::<R>::validate_required`
+
+error[E0277]: this column is not mass-assignable: `cast` cannot copy it from params
+  --> tests/ui/writability_other_paths.rs:34:51
+   |
+29 |     let _ = Changeset::<Post>::new().cast(
+   |                                      ---- required by a bound introduced by this call
+...
+34 |             Post::TITLE, Post::BODY, Post::TITLE, Post::PUBLISHED,
+   |                                                   ^^^^^^^^^^^^^^^ not a writable input column
+   |
+   = help: the trait `MassAssignable` is not implemented for `ServerSet`
+   = note: `cast` copies only the writable columns; set a `readonly`, `private`, `actor`, `parent` or attachment column server-side with `put`; the server writes a managed column (key, timestamps, `soft_delete`, `skip`) itself
+help: the trait `MassAssignable` is implemented for `Writable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl MassAssignable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `(FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, std::string::String>, FieldRef<Post, bool, ServerSet>)` to implement `CastList<Post>`
+note: required by a bound in `onrush_orm::Changeset::<R>::cast`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn cast(self, params: &BTreeMap<String, String>, fields: impl CastList<R>) -> Self {
+   |                                                                       ^^^^^^^^^^^ required by this bound in `Changeset::<R>::cast`
+
+error[E0277]: the trait bound `AnyField<_>: From<FieldRef<Post, bool, ServerSet>>` is not satisfied
+  --> tests/ui/writability_other_paths.rs:37:29
+   |
+37 |     let _: AnyField<Post> = AnyField::from(Post::PUBLISHED);
+   |                             ^^^^^^^^ the trait `From<FieldRef<Post, bool, ServerSet>>` is not implemented for `AnyField<_>`
+   |
+help: the trait `From<FieldRef<Post, bool, ServerSet>>` is not implemented for `AnyField<_>`
+      but trait `From<FieldRef<Post, bool, Writable>>` is implemented for `AnyField<Post>`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl<R, T> From<FieldRef<R, T, Writable>> for AnyField<R> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for that trait implementation, expected `Writable`, found `ServerSet`
+
+error[E0277]: the trait bound `AnyField<Post>: From<FieldRef<Post, onrush_orm::prelude::Uuid, Managed>>` is not satisfied
+  --> tests/ui/writability_other_paths.rs:38:38
+   |
+38 |     let _: AnyField<Post> = Post::ID.into();
+   |                                      ^^^^ the trait `From<FieldRef<Post, onrush_orm::prelude::Uuid, Managed>>` is not implemented for `AnyField<Post>`
+   |
+help: the trait `From<FieldRef<Post, onrush_orm::prelude::Uuid, Managed>>` is not implemented for `AnyField<Post>`
+      but trait `From<FieldRef<Post, onrush_orm::prelude::Uuid, Writable>>` is implemented for it
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl<R, T> From<FieldRef<R, T, Writable>> for AnyField<R> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = help: for that trait implementation, expected `Writable`, found `Managed`
+   = note: required for `FieldRef<Post, onrush_orm::prelude::Uuid, Managed>` to implement `Into<AnyField<Post>>`

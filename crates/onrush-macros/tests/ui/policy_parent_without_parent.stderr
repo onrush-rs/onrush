@@ -1,0 +1,40 @@
+error[E0277]: the trait bound `Payment: onrush_orm::__ChildOf<Order>` is not satisfied
+  --> tests/ui/policy_parent_without_parent.rs:21:6
+   |
+21 | impl Payment {
+   |      ^^^^^^^ unsatisfied trait bound
+   |
+help: the trait `onrush_orm::__ChildOf<Order>` is not implemented for `Payment`
+  --> tests/ui/policy_parent_without_parent.rs:14:1
+   |
+14 | struct Payment {
+   | ^^^^^^^^^^^^^^
+note: required by a bound in `__rush_parent_policy_names_the_parent`
+  --> tests/ui/policy_parent_without_parent.rs:20:1
+   |
+20 | #[actions]
+   | ^^^^^^^^^^ required by this bound in `__rush_parent_policy_names_the_parent`
+...
+23 |     fn add(actor: &Actor, payment: &Payment, order: &Order) -> Access {
+   |     -- required by a bound in this function
+   = note: this error originates in the attribute macro `actions` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unused variable: `actor`
+  --> tests/ui/policy_parent_without_parent.rs:23:12
+   |
+23 |     fn add(actor: &Actor, payment: &Payment, order: &Order) -> Access {
+   |            ^^^^^ help: if this is intentional, prefix it with an underscore: `_actor`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `payment`
+  --> tests/ui/policy_parent_without_parent.rs:23:27
+   |
+23 |     fn add(actor: &Actor, payment: &Payment, order: &Order) -> Access {
+   |                           ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_payment`
+
+warning: unused variable: `order`
+  --> tests/ui/policy_parent_without_parent.rs:23:46
+   |
+23 |     fn add(actor: &Actor, payment: &Payment, order: &Order) -> Access {
+   |                                              ^^^^^ help: if this is intentional, prefix it with an underscore: `_order`

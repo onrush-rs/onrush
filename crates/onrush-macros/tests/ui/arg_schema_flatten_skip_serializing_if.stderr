@@ -1,0 +1,5 @@
+error: #[serde(skip_serializing_if)] is not supported on a #[serde(flatten)] field — the output schema cannot say whether the flattened group's keys appear; drop one or the other
+  --> tests/ui/arg_schema_flatten_skip_serializing_if.rs:14:22
+   |
+14 |     #[serde(flatten, skip_serializing_if = "skip")]
+   |                      ^^^^^^^^^^^^^^^^^^^

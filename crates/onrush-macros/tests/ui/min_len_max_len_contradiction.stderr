@@ -1,0 +1,5 @@
+error: #[rush(min_length = 10, max_length = 5)] is contradictory — min_length must be <= max_length, or no value could ever pass validation
+ --> tests/ui/min_len_max_len_contradiction.rs:9:12
+  |
+9 |     #[rush(min_length = 10, max_length = 5)]
+  |            ^^^^^^^^^^

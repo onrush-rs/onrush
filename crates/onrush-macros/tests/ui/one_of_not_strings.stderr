@@ -1,0 +1,5 @@
+error: `one_of` takes string literals: `one_of = ["draft", "live"]`
+ --> tests/ui/one_of_not_strings.rs:9:22
+  |
+9 |     #[rush(one_of = [1, 2])]
+  |                      ^

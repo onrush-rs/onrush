@@ -1,0 +1,5 @@
+error: the default 1 is below `min = 5`
+ --> tests/ui/default_below_min.rs:9:21
+  |
+9 |     #[rush(min = 5, default = 1)]
+  |                     ^^^^^^^

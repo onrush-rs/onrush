@@ -1,0 +1,21 @@
+warning: unused import: `Access`
+ --> tests/ui/policy_undeclared_action.rs:4:18
+  |
+4 | use onrush_orm::{Access, Filter, Result};
+  |                  ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0080]: evaluation panicked: `#[policy(action = unpublish)]` names no declared action of this resource; declare it with `#[action] fn unpublish(&self)` in an `#[onrush::actions]` impl, or fix the name
+  --> tests/ui/policy_undeclared_action.rs:26:5
+   |
+26 |     fn may_unpublish(actor: &Actor) -> Filter<Post> {
+   |     ^^ evaluation of `_` failed here
+
+warning: unused variable: `actor`
+  --> tests/ui/policy_undeclared_action.rs:26:22
+   |
+26 |     fn may_unpublish(actor: &Actor) -> Filter<Post> {
+   |                      ^^^^^ help: if this is intentional, prefix it with an underscore: `_actor`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default

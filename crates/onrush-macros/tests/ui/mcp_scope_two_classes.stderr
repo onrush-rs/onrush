@@ -1,0 +1,5 @@
+error: a tool has one scope class: use one of `read`, `write` or `scope = "…"`
+ --> tests/ui/mcp_scope_two_classes.rs:5:18
+  |
+5 | #[mcp_tool(read, write)]
+  |                  ^^^^^

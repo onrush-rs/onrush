@@ -1,0 +1,51 @@
+error[E0277]: `Point` cannot be an MCP tool argument — it has no JSON Schema fragment
+  --> tests/ui/mcp_unsupported_arg_type.rs:12:20
+   |
+12 | async fn locate(p: Point) -> onrush_core::Result<String> {
+   |                    ^^^^^ unsatisfied trait bound
+   |
+help: the trait `ArgSchema` is not implemented for `Point`
+  --> tests/ui/mcp_unsupported_arg_type.rs:5:1
+   |
+ 5 | struct Point {
+   | ^^^^^^^^^^^^
+   = note: argument types must implement `ArgSchema`: `String`, `bool`, the integer and float primitives, `Vec<T>`, `Option<T>`, the string-keyed maps (`serde_json::Map<String, Value>`, `HashMap<String, V>`, `BTreeMap<String, V>`), and raw `serde_json::Value` are built in; a struct with named fields gets one from `#[derive(ArgSchema)]`; anything else, `impl ArgSchema for YourType` (return its schema from `arg_schema()`) and make it `serde::Deserialize` so the value can be extracted
+   = help: the following other types implement trait `ArgSchema`:
+             BTreeMap<std::string::String, V>
+             HashMap<std::string::String, V, S>
+             Option<T>
+             Value
+             Vec<T>
+             bool
+             f32
+             f64
+           and $N others
+
+error[E0277]: the trait bound `Point: serde::de::DeserializeOwned` is not satisfied
+  --> tests/ui/mcp_unsupported_arg_type.rs:11:1
+   |
+11 | #[mcp_tool]
+   | ^^^^^^^^^^^ unsatisfied trait bound
+   |
+help: the trait `for<'de> serde_core::de::Deserialize<'de>` is not implemented for `Point`
+  --> tests/ui/mcp_unsupported_arg_type.rs:5:1
+   |
+ 5 | struct Point {
+   | ^^^^^^^^^^^^
+   = help: the following other types implement trait `serde_core::de::Deserialize<'de>`:
+             &'a Path
+             &'a [u8]
+             &'a serde_json::raw::RawValue
+             &'a str
+             ()
+             (T,)
+             (T0, T1)
+             (T0, T1, T2)
+           and $N others
+   = note: required for `Point` to implement `serde_core::de::DeserializeOwned`
+note: required by a bound in `onrush_mcp::macro_support::tool_arg`
+  --> $WORKSPACE/crates/onrush-mcp/src/macro_support.rs
+   |
+   | pub fn tool_arg<T: DeserializeOwned>(args: &Value, name: &str) -> Result<T, ToolResult> {
+   |                    ^^^^^^^^^^^^^^^^ required by this bound in `tool_arg`
+   = note: this error originates in the attribute macro `mcp_tool` (in Nightly builds, run with -Z macro-backtrace for more info)

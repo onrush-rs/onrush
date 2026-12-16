@@ -1,0 +1,5 @@
+error: `describe` takes `true` or `false`: `#[rush(describe = false)]` keeps every `///` on this struct and its fields out of the schema
+ --> tests/ui/rush_describe_not_bool.rs:6:19
+  |
+6 | #[rush(describe = "no")]
+  |                   ^^^^

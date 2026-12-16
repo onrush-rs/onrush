@@ -1,0 +1,39 @@
+{% extends "onrush:layout" %}
+{% block content %}
+{{ nav }}
+<div style="display:flex; justify-content:space-between; align-items:center;">
+  <h1>Posts</h1>
+  <a class="btn" href="{{ path('/posts/new') }}">New post</a>
+</div>
+{% if signed_in %}
+<form method="post" action="{{ draft_url }}" style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+  {{ csrf_field() }}
+  <input type="text" name="title" placeholder="Title of a quick draft" required minlength="3" maxlength="140">
+  <button type="submit">Start a draft</button>
+</form>
+{% endif %}
+{{ cached_include('_recent_posts.html', 'recent-posts:html', 60, posts=recent) }}
+{% if is_empty %}
+<p>No posts yet. Write the first one!</p>
+{% else %}
+<form method="post" action="{{ publish_url }}">
+{{ csrf_field() }}
+{% for post in posts %}
+<div class="card">
+  {% if post.can_publish %}<input type="checkbox" name="ids[]" value="{{ post.id }}" aria-label="Select {{ post.title }}">{% endif %}
+  <h2><a href="{{ path('/posts/{}', post.id) }}">{{ post.title }}</a></h2>
+  {% if not post.published %}<span class="badge">Draft</span>{% endif %}
+  <p>{{ post.excerpt }}</p>
+  <p><small>{{ post.comment_count }} {{ "comment" if post.comment_count == 1 else "comments" }}</small></p>
+</div>
+{% endfor %}
+{% if signed_in %}<button type="submit">Publish the selected drafts</button>{% endif %}
+</form>
+<nav style="display:flex; gap:1rem; align-items:center;">
+  {% if prev_page %}<a href="{{ path('/posts', page=prev_page) }}">← Prev</a>{% else %}<span>← Prev</span>{% endif %}
+  <span>Page {{ page }} of {{ total_pages }}</span>
+  {% if next_page %}<a href="{{ path('/posts', page=next_page) }}">Next →</a>{% else %}<span>Next →</span>{% endif %}
+</nav>
+{% endif %}
+<p><a href="{{ path('/posts/trash') }}">View trash</a></p>
+{% endblock %}

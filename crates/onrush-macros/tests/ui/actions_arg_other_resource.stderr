@@ -1,0 +1,16 @@
+error[E0308]: mismatched types
+  --> tests/ui/actions_arg_other_resource.rs:25:19
+   |
+23 | #[actions]
+   | ---------- arguments to this function are incorrect
+24 | impl Post {
+25 |     #[action(args(Draft::TITLE))]
+   |                   ^^^^^^^^^^^^ expected `FieldRef<Post, _, _>`, found `FieldRef<Draft, String>`
+   |
+   = note: expected struct `FieldRef<Post, _, _>`
+              found struct `FieldRef<Draft, std::string::String, Writable>`
+note: function defined here
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   |     pub const fn arg_name<M, T, W>(field: crate::FieldRef<M, T, W>) -> &'static str {
+   |                  ^^^^^^^^

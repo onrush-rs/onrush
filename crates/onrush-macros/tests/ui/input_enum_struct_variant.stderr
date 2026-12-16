@@ -1,0 +1,5 @@
+error: variant `Named` carries data: an input enum is fieldless, because a client sends one name and nothing else. Use a unit variant, and put the extra value in its own input field
+ --> tests/ui/input_enum_struct_variant.rs:7:11
+  |
+7 |     Named { reason: String },
+  |           ^^^^^^^^^^^^^^^^^^

@@ -1,0 +1,17 @@
+error: #[rush(datetime)] doesn't combine with a framework-managed column — created_at/updated_at/soft_delete are already epoch-seconds columns the server stamps; drop `datetime`
+  --> tests/ui/typed_marker_on_managed.rs:13:24
+   |
+13 |     #[rush(created_at, datetime)]
+   |                        ^^^^^^^^
+
+error: #[rush(decimal)] doesn't combine with a framework-managed column — created_at/updated_at/soft_delete are already epoch-seconds columns the server stamps; drop `decimal`
+  --> tests/ui/typed_marker_on_managed.rs:15:24
+   |
+15 |     #[rush(updated_at, decimal)]
+   |                        ^^^^^^^
+
+error: #[rush(datetime)] doesn't combine with a framework-managed column — created_at/updated_at/soft_delete are already epoch-seconds columns the server stamps; drop `datetime`
+  --> tests/ui/typed_marker_on_managed.rs:17:25
+   |
+17 |     #[rush(soft_delete, datetime)]
+   |                         ^^^^^^^^

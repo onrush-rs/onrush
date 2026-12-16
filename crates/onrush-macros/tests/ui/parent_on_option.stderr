@@ -1,0 +1,5 @@
+error: a #[rush(parent)] column must not be an `Option`: a nested resource always has a parent (declare the key as the parent's key type, e.g. `post_id: Uuid`)
+  --> tests/ui/parent_on_option.rs:20:14
+   |
+20 |     post_id: Option<Uuid>,
+   |              ^^^^^^

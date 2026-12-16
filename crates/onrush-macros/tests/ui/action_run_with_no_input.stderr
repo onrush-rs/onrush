@@ -1,0 +1,75 @@
+error[E0277]: `()` is not an action input
+  --> tests/ui/action_run_with_no_input.rs:28:18
+   |
+28 |     let _ = repo.run_with(Post::ACTION_PUBLISH, id, &Snooze { days: 1 }).await;
+   |                  ^^^^^^^^ an action input is a struct with `#[derive(onrush::ActionInput)]`
+   |
+   = help: the trait `onrush_orm::ActionInput` is not implemented for `()`
+   = note: derive it: `#[derive(onrush::ActionInput)] struct () { .. }`; the fields take the `#[rush(..)]` validation words, and `Option<T>` makes a field optional
+help: the trait `onrush_orm::ActionInput` is implemented for `Snooze`
+  --> tests/ui/action_run_with_no_input.rs:14:10
+   |
+14 | #[derive(ActionInput)]
+   |          ^^^^^^^^^^^
+note: required by a bound in `action::<impl Repo>::run_with`
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   |     pub async fn run_with<R: Actions, I: ActionInput>(
+   |                                          ^^^^^^^^^^^ required by this bound in `action::<impl Repo>::run_with`
+   = note: this error originates in the derive macro `ActionInput` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0308]: mismatched types
+  --> tests/ui/action_run_with_no_input.rs:28:53
+   |
+28 |     let _ = repo.run_with(Post::ACTION_PUBLISH, id, &Snooze { days: 1 }).await;
+   |                  --------                           ^^^^^^^^^^^^^^^^^^^ expected `&()`, found `&Snooze`
+   |                  |
+   |                  arguments to this method are incorrect
+   |
+   = note: expected reference `&()`
+              found reference `&Snooze`
+note: method defined here
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   |     pub async fn run_with<R: Actions, I: ActionInput>(
+   |                  ^^^^^^^^
+
+error[E0277]: `()` is not an action input
+  --> tests/ui/action_run_with_no_input.rs:28:13
+   |
+28 |     let _ = repo.run_with(Post::ACTION_PUBLISH, id, &Snooze { days: 1 }).await;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ an action input is a struct with `#[derive(onrush::ActionInput)]`
+   |
+   = help: the trait `onrush_orm::ActionInput` is not implemented for `()`
+   = note: derive it: `#[derive(onrush::ActionInput)] struct () { .. }`; the fields take the `#[rush(..)]` validation words, and `Option<T>` makes a field optional
+help: the trait `onrush_orm::ActionInput` is implemented for `Snooze`
+  --> tests/ui/action_run_with_no_input.rs:14:10
+   |
+14 | #[derive(ActionInput)]
+   |          ^^^^^^^^^^^
+note: required by a bound in `action::<impl Repo>::run_with`
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   |     pub async fn run_with<R: Actions, I: ActionInput>(
+   |                                          ^^^^^^^^^^^ required by this bound in `action::<impl Repo>::run_with`
+   = note: this error originates in the derive macro `ActionInput` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: `()` is not an action input
+  --> tests/ui/action_run_with_no_input.rs:28:74
+   |
+28 |     let _ = repo.run_with(Post::ACTION_PUBLISH, id, &Snooze { days: 1 }).await;
+   |                                                                          ^^^^^ an action input is a struct with `#[derive(onrush::ActionInput)]`
+   |
+   = help: the trait `onrush_orm::ActionInput` is not implemented for `()`
+   = note: derive it: `#[derive(onrush::ActionInput)] struct () { .. }`; the fields take the `#[rush(..)]` validation words, and `Option<T>` makes a field optional
+help: the trait `onrush_orm::ActionInput` is implemented for `Snooze`
+  --> tests/ui/action_run_with_no_input.rs:14:10
+   |
+14 | #[derive(ActionInput)]
+   |          ^^^^^^^^^^^
+note: required by a bound in `action::<impl Repo>::run_with`
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   |     pub async fn run_with<R: Actions, I: ActionInput>(
+   |                                          ^^^^^^^^^^^ required by this bound in `action::<impl Repo>::run_with`
+   = note: this error originates in the derive macro `ActionInput` (in Nightly builds, run with -Z macro-backtrace for more info)

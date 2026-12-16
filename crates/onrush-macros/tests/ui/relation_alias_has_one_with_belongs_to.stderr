@@ -1,0 +1,26 @@
+error: `BelongsTo<…>` pairs with `#[belongs_to]`, but this field is declared `#[has_one]`: write `HasOne<…>` here (or `toasty::Deferred<…>`, which makes no claim), or change the attribute
+  --> tests/ui/relation_alias_has_one_with_belongs_to.rs:12:14
+   |
+12 |     profile: BelongsTo<Profile>,
+   |              ^^^^^^^^^^^^^^^^^^
+
+error[E0277]: `User` doesn't implement `Debug`
+  --> tests/ui/relation_alias_has_one_with_belongs_to.rs:15:32
+   |
+15 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^ the trait `Debug` is not implemented for `User`
+   |
+   = note: add `#[derive(Debug)]` to `User` or manually `impl Debug for User`
+help: the trait `Debug` is implemented for `onrush_orm::toasty::Deferred<T>`
+  --> $CARGO/toasty-$VERSION/src/schema/deferred.rs
+   |
+   | impl<T: fmt::Debug> fmt::Debug for Deferred<T> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `onrush_orm::toasty::Deferred<User>` to implement `Debug`
+   = note: required for the cast from `&onrush_orm::toasty::Deferred<User>` to `&dyn Debug`
+   = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `User` with `#[derive(Debug)]`
+   |
+ 7 + #[derive(Debug)]
+ 8 | struct User {
+   |

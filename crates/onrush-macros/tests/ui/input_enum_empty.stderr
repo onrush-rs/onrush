@@ -1,0 +1,5 @@
+error: an input enum needs at least one variant; an empty enum has no value to choose
+ --> tests/ui/input_enum_empty.rs:5:6
+  |
+5 | enum Choice {}
+  |      ^^^^^^

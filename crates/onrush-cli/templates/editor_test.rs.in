@@ -1,0 +1,65 @@
+use __APP__::forms::__MOD__::{__NAME__, __NAME__Line};
+use onrush::prelude::*;
+use onrush_test::TestClient;
+
+#[tokio::test]
+async fn editor_checks_rows_and_keeps_each_users_records_separate() -> Result<()> {
+    let repo = Repo::builder().register_all().connect("sqlite::memory:").await?;
+    repo.sync_schema().await?;
+    let app = Onrush::new(Config::for_test(), repo.clone()).templates("templates").startup().await?;
+    let state = app.state().clone();
+    let router = PolicyRouter::browser(__APP__::routes(), state.clone());
+    let client = TestClient::from_final(app.final_router(router).await?, state);
+    let (alice, bob) = __USERS__;
+    client.get("/__PATH__/new").await.assert_status(401);
+    client.log_in(alice);
+    client.get("/__PATH__/new").await.assert_status(200);
+    let form = |intent, item| [
+        ("_intent", intent), ("title", "Trip"),
+        ("lines[2][category]", "Office"), ("lines[2][item]", "Paper"), ("lines[2][qty]", "2"),
+        ("lines[7][category]", "Travel"), ("lines[7][item]", item), ("lines[7][qty]", "1")
+    ];
+    let mut preview = form("", "Train").to_vec();
+    preview.push(("lines[2][unit_price]", "4.25"));
+    preview.push(("_rush_calculate", "true"));
+    client.htmx().post_form("/__PATH__", &preview).await.assert_status(200)
+        .assert_text_contains("<output>8.50</output>").assert_text_contains("<output>9.35</output>");
+    client.htmx().post_form("/__PATH__", &form("", "Train")).await
+        .assert_status(200).assert_text_contains("Hotel").assert_text_contains("Trip");
+    client.htmx().post_form("/__PATH__", &form("add", "Train")).await
+        .assert_status(200).assert_text_contains("lines[8][qty]");
+    client.htmx().post_form("/__PATH__", &form("check", "Pens")).await
+        .assert_status(422).assert_text_contains("Choose an item in this category.");
+    assert_eq!(repo.count::<__NAME__>().await?, 0);
+
+    // The second row fails after the first insert. Both tables must stay empty.
+    let mut invalid = form("save", "Train");
+    invalid[7] = ("lines[7][qty]", "0");
+    client.post_form("/__PATH__", &invalid).await.assert_status(422);
+    assert_eq!(repo.count::<__NAME__>().await?, 0);
+    assert_eq!(repo.count::<__NAME__Line>().await?, 0);
+    client.post_form("/__PATH__", &form("save", "Train")).await.assert_status(303);
+    let db = repo.as_actor(Actor::user(alice));
+    let record = db.list::<__NAME__>().await?.remove(0);
+    let url = format!("/__PATH__/{}/edit", record.id);
+    client.get(&url).await.assert_status(200).assert_text_contains("Trip");
+    client.log_in(bob);
+    client.get(&url).await.assert_status(404);
+    client.post_form(&format!("/__PATH__/{}", record.id), &[
+        ("_intent", "save"), ("title", "Other"), ("revision", "1")
+    ]).await.assert_status(404);
+
+    // Two tabs start with the same revision. Only one can commit.
+    let change = |title| db.update_nested::<__NAME__, __NAME__Line>(
+        record.id, Some(record.revision), Changeset::new().put(__NAME__::TITLE, title),
+        "lines", Default::default()
+    );
+    let (a,b) = tokio::join!(change("First"), change("Second"));
+    let conflict = match (a,b) {
+        (Ok(_), Err(e)) | (Err(e), Ok(_)) => e,
+        _ => panic!("Expected one successful save"),
+    };
+    assert_eq!(conflict.status_code(), 409);
+    assert_eq!(repo.count::<__NAME__Line>().await?, 2);
+    Ok(())
+}

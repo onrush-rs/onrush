@@ -1,0 +1,75 @@
+//! End-to-end request tests, driven through `onrush_test::TestClient`.
+//!
+//! The client keeps cookies between requests and injects the session's CSRF token
+//! into form submissions, so a test reads like a browser session. Every test builds
+//! its own app against an in-memory database (`Config::for_test()`), so tests are
+//! isolated and parallel-safe.
+
+use onrush::prelude::*;
+use onrush_test::TestClient;
+
+/// Boot the real application (the same `build_app` that `main` serves) in-memory.
+async fn client() -> TestClient {
+    let (app, router) = __APP_SNAKE__::build_app(Config::for_test())
+        .await
+        .expect("the app should build against sqlite::memory:");
+    let state = app.state().clone();
+    let router = app.final_router(router).await.expect("final router boots");
+    TestClient::from_final(router, state)
+}
+
+#[tokio::test]
+async fn home_page_renders() {
+    let client = client().await;
+    let resp = client.get("/").await;
+    resp.assert_ok();
+    assert!(resp.text().contains("It works"));
+}
+
+#[tokio::test]
+async fn unknown_route_is_404() {
+    let client = client().await;
+    client.get("/no-such-page").await.assert_status(404);
+}
+
+#[tokio::test]
+async fn unknown_route_renders_the_error_page_inside_the_layout() {
+    let client = client().await;
+    let resp = client.get("/nope").await;
+    resp.assert_status(404);
+    // `templates/errors/404.html` extends the onrush layout.
+    assert!(resp.text().contains("<html"));
+    assert!(resp.text().contains("Back to the home page"));
+}
+
+// `rush gen resource Post title:string body:text published:bool` generates
+// tests/posts_crud.rs alongside the resource — the same `client()` harness driving
+// the full CRUD flow (create → show → update → delete) with payloads synthesized
+// from the declared fields. Model your own request tests on it.
+
+/// The seed and the console connect through `connect_configured_repo`. Their repo must work in
+/// the time zone of the config, as the server does. `with_time_zone` fixes the zone of this
+/// config, so a default in `configure` (`with_default_time_zone`) does not change it.
+#[tokio::test]
+async fn the_seed_and_console_repo_uses_the_zone_of_the_config() {
+    let config = __APP_SNAKE__::configure(Config::for_test().with_time_zone("Europe/Warsaw").unwrap())
+        .expect("configure runs on a test config");
+    let repo = __APP_SNAKE__::connect_configured_repo(&config)
+        .await
+        .expect("the repo connects");
+    assert_eq!(repo.time_zone().name(), "Europe/Warsaw");
+}
+
+/// Run with `cargo test --test web browser_home -- --ignored` after installing Playwright.
+#[tokio::test]
+#[ignore = "requires Node, Playwright and Chromium (see README)"]
+async fn browser_home() {
+    let server = onrush_test::BrowserServer::start(common::test_config().await, __APP_SNAKE__::build_app)
+        .await
+        .expect("start the browser test server");
+    let mut command = tokio::process::Command::new("node");
+    command.arg("tests/browser.mjs");
+    let result = server.run(command, std::time::Duration::from_secs(60)).await;
+    server.shutdown().await.expect("stop the test server");
+    result.expect("browser test should pass");
+}

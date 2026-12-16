@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: argument `Post::AUTHOR_ID` of action `reassign` is not a writable field of this resource (an actor, private, readonly, managed or key field cannot be an argument); set it in the action with `put`
+  --> tests/ui/actions_arg_not_writable.rs:21:19
+   |
+21 |     #[action(args(Post::AUTHOR_ID))]
+   |                   ^^^^ evaluation of `_` failed here

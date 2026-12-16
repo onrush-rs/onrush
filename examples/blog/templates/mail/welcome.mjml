@@ -1,0 +1,10 @@
+<mjml>
+  <mj-body>
+    <mj-section>
+      <mj-column>
+        <mj-text font-size="20px">Welcome, {{ name }}!</mj-text>
+        <mj-text>Thanks for signing up. <a href="{{ url }}">Visit your dashboard</a>.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

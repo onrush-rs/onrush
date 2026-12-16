@@ -1,0 +1,59 @@
+{% extends "onrush:layout" %}
+{% block content %}
+<article>
+  <h1>{{ title }}</h1>
+  {% if not published %}<span class="badge">draft</span>{% endif %}
+  {% if author_email %}<p><small>by {{ author_email }}</small></p>{% endif %}
+  <p><small>Posted {{ posted }}{% if updated %} · updated {{ updated }}{% endif %}</small></p>
+  {% if cover %}<p><img src="{{ path('/uploads/{*}', cover) }}" alt="cover" style="max-width:100%;"></p>{% endif %}
+  <div>{% for line in body_lines %}<p>{{ line }}</p>{% endfor %}</div>
+</article>
+{{ reactions }}
+{% if owner %}
+<div style="margin-top:1.5rem; display:flex; gap:0.5rem;">
+  <a class="btn" href="{{ edit_href }}">Edit</a>
+  {{ owner.publish }}
+  {{ owner.delete }}
+</div>
+{{ owner.cover }}
+{% endif %}
+<!-- `hx-compat`, which the `scripts` block below loads, applies globally once htmx
+     registers it (htmx 4 extension hooks aren't scoped by an ancestor `hx-ext`,
+     unlike pre-v4). See _comment_item.html for the delete button that needs it. -->
+<section>
+  {{ comments_widget }}
+  {{ comment_form }}
+</section>
+<p><a href="{{ path('/posts') }}">← All posts</a></p>
+{% endblock %}
+{% block scripts %}
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+  // `scripts` renders after the layout's own htmx <script> tag (see layout.rs's doc
+  // comment) — `window.htmx` already exists here, no DOMContentLoaded/deferral needed.
+
+  // htmx 4 swaps non-2xx response bodies into the target by default — for the
+  // comment-delete button below, a 404 (non-owner, or the comment's already gone)
+  // would otherwise dump a styled error page into the comment's own slot.
+  // hx-compat's `swapErrorResponseCodes: false` reverts just that one default back
+  // to 1.x/2.x's "leave the target alone on an error response" behavior;
+  // `useExplicitInheritace: true` (sic — the extension's own property spelling)
+  // keeps v4's newer, non-surprising explicit-inheritance model, since this app has
+  // no legacy templates relying on implicit inheritance. Must run before the
+  // hx-compat script tag below, which reads this config at registration time —
+  // script tags execute in document order, so two plain tags are enough.
+  // `useExplicitInheritace: true` is also what keeps the layout's CSRF wiring
+  // working: hx-compat otherwise turns `implicitInheritance` on, and htmx then
+  // looks up an inherited attribute under its bare name. onrush's layout emits
+  // both spellings so either mode works, but explicit inheritance is still the
+  // right choice for an app with no legacy templates.
+  htmx.config.compat = { swapErrorResponseCodes: false, useExplicitInheritace: true };
+
+  // The CSRF token needs no wiring here: onrush's layout puts `hx-headers` on
+  // `<body>`, so every htmx request on the page — including the comment-delete
+  // button, which is not a <form> and so has no hidden `_csrf_token` field —
+  // sends `X-CSRF-Token` for onrush-web's CSRF middleware to check
+  // (docs/src/sessions-csrf-security.md).
+</script>
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}
+        src="https://unpkg.com/htmx.org@4.0.0/dist/ext/hx-compat.min.js"></script>
+{% endblock %}

@@ -1,0 +1,5 @@
+error: `title` takes a string literal: `#[rush(title = "SKU")]`
+ --> tests/ui/display_title_not_a_literal.rs:8:20
+  |
+8 |     #[rush(title = 5)]
+  |                    ^

@@ -1,0 +1,63 @@
+[package]
+name = "onrush-orm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Ash-inspired declarative data layer for rush: resources, changesets, validations — on top of Toasty."
+
+[features]
+# SQLite is always available (it's the workspace default). Opt into `postgres` to
+# additionally build Toasty's PostgreSQL driver, so a `postgres://…` DATABASE_URL
+# connects to Postgres. Nothing in app code changes — Toasty picks the driver from
+# the URL scheme.
+postgres = ["toasty/postgresql"]
+
+[dependencies]
+onrush-core = { workspace = true }
+toasty = { workspace = true }
+# See the workspace root's comment on this entry: only needed to name
+# `TransactionMode`/`IsolationLevel` for `delete_unless_last`'s explicit locking.
+toasty-core = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true
+inventory.workspace = true
+anyhow.workspace = true
+onrush-macros.workspace = true
+tracing.workspace = true
+# Migration version timestamps (`migrations/<UTC yyyymmddHHMMSS>_<name>.sql`)
+# and `schema_migrations.applied_at`.
+jiff.workspace = true
+# `migrations::maybe_run_cli` shields raw migration SQL behind `tokio::spawn`
+# (Toasty's SQLite driver panics its connection task on a malformed statement);
+# `sync` + `time` back the SQLite write gate and its bounded wait (`tx.rs`).
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
+# `migrate_ids` (the i64 -> uuid SQLite migrator) opens the old file read-only and runs the
+# copy with `ATTACH`. It MUST stay on the rusqlite line toasty-driver-sqlite uses (a graph
+# holds one `libsqlite3-sys`, `links = "sqlite3"`), so a toasty bump bumps this too.
+rusqlite = { version = "0.43", features = ["bundled"] }
+# `source_sha256` in the migrator's `onrush_id_migration` stamp.
+sha2 = { workspace = true }
+# The cast of an action input zeroes its own copies of a `Secret` text (`input.rs`).
+zeroize.workspace = true
+
+[dev-dependencies]
+# `onrush_test::unique_temp_dir` for this crate's scratch directories. A
+# dev-dependency cycle (onrush-test depends back on this tree) — fine for
+# dev-dependencies, never a normal one; see the workspace root's `onrush` entry.
+onrush-test = { path = "../onrush-test" }
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
+# For the "Resources & the ORM" guide's doctests (`docs/resources-orm.md`), written
+# the way an application actually imports (`use onrush::prelude::*;`) rather than
+# this crate's own `onrush_orm::prelude` — a scaffolded app depends on `onrush`,
+# never on `onrush-orm` directly. A dev-dependency cycle (this crate compiles
+# `onrush`, which depends back on `onrush-orm`) — fine for dev-dependencies, never
+# a normal one. See the workspace root's comment on the `onrush` entry.
+onrush = { path = "../onrush" }
+# Captures the `onrush::secret_scrub` events in the zeroing tests.
+tracing-subscriber = { workspace = true }

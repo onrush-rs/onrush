@@ -1,0 +1,5 @@
+error: invalid `timeout`; expected a duration such as "500ms", "30s", "5m" or "1h" ("0s" means no timeout)
+ --> tests/ui/mcp_timeout_bad_unit.rs:5:22
+  |
+5 | #[mcp_tool(timeout = "30 fortnights")]
+  |                      ^^^^^^^^^^^^^^^

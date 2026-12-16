@@ -1,0 +1,21 @@
+{% extends "onrush:layout" %}
+{% block head %}
+<style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+  .dataset { overflow-x:auto }
+</style>
+{% endblock %}
+{% block content %}
+<header class="resource-header">
+  <h1>{{ title }}</h1>
+  <p><a href="{{ csv_url }}" download>{{ download }}</a> · <a href="{{ json_url }}">JSON</a></p>
+</header>
+{% if summary %}<p>{{ summary }}</p>{% endif %}
+<div class="dataset">{{ table }}</div>
+{% if prev or next %}
+<nav class="pagination" aria-label="{{ pagination }}">
+  {% if prev %}<a href="{{ prev }}" rel="prev">{{ previous }}</a>{% endif %}
+  <span>{{ position }}</span>
+  {% if next %}<a href="{{ next }}" rel="next">{{ following }}</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

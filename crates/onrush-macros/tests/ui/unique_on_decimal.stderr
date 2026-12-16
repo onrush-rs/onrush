@@ -1,0 +1,14 @@
+error[E0277]: `#[unique]` (and `find_by`) is not supported on a `onrush_orm::Decimal` field
+  --> tests/ui/unique_on_decimal.rs:11:12
+   |
+11 |     value: Decimal,
+   |            ^^^^^^^ the trait `FindKey` is not implemented for `onrush_orm::Decimal`
+   |
+   = note: a `#[unique]` field is a `String`, an `i64`, an `f64`, a `bool` or a `Uuid` (or an `Option` of one); a `Decimal` cannot be `#[unique]`, because SQLite stores it as TEXT and would compare `1.5` and `1.50` as different values. Find the row by another key, or store minor units in an `i64` with `#[rush(decimal)]`
+   = help: the following other types implement trait `FindKey`:
+             bool
+             f64
+             i64
+             onrush_orm::prelude::Uuid
+             std::option::Option<T>
+             std::string::String

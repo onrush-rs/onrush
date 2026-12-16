@@ -1,0 +1,23 @@
+{% extends "onrush:layout" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="resource-header">
+  <h1>{{ title }}</h1>
+</header>
+{% if passkeys %}
+<ul>
+{% for key in passkeys %}
+  <li>
+    <strong>{{ key.nickname }}</strong>
+    added at unix time {{ key.created_at }}, {% if key.last_used_at %}last used at unix time {{ key.last_used_at }}{% else %}never used{% endif %}
+    {{ key.rename_form }}
+    {{ key.remove_form }}
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+<p>No passkeys registered yet.</p>
+{% endif %}
+<p><a href="{{ register_url | sanitize_url }}">Add a passkey</a></p>
+<p><a href="{{ continue_url | sanitize_url }}">Back to your account</a></p>
+{% endblock %}

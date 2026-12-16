@@ -1,0 +1,5 @@
+error: routes!: nested resources go one level deep: a nested resource cannot have its own `{ … }` block or `as`. Deeper URLs such as `/posts/{post_id}/comments/{comment_id}/likes` are a design smell (the Rails guidance): give the grandchild its own top-level `resources` that reads its parent from a query parameter or a foreign key, or nest it under the nearest parent only
+  --> tests/ui/routes_nested_deep.rs:27:53
+   |
+27 |         resources "/comments" => CommentsController {
+   |                                                     ^

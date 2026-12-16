@@ -1,0 +1,94 @@
+[package]
+name = "onrush-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "The MCP (Model Context Protocol) core for onrush: JSON-RPC + protocol types, the Mcp server builder, Streamable HTTP transport, and pluggable OAuth."
+
+[features]
+# Default builds carry only the protocol + transport + the built-in (HMAC) token
+# verifier + the built-in Authorization Server, which need no extra dependencies —
+# so there is no `default` list at all; everything below is opt-in.
+# External-IdP token verification: validate JWTs against an OIDC issuer's JWKS
+# (RS256/ES256). Pulls jsonwebtoken + reqwest (rustls).
+oauth-external = ["dep:jsonwebtoken", "dep:reqwest"]
+# Client ID Metadata Document (CIMD) resolution for the built-in Authorization Server: fetches a
+# client's self-hosted `https://…` metadata document over HTTPS. Pulls reqwest (rustls) — the
+# same dependency `oauth-external` pulls for JWKS discovery. CIMD resolution itself (the
+# `CimdResolver` trait, `OAuth::cimd_resolver`) needs no extra dependency and is always
+# available; this feature only adds the ready-made HTTPS resolver.
+oauth-cimd = ["dep:reqwest"]
+# Propagate inbound W3C trace context (`_meta.traceparent`/`tracestate`) onto the per-request
+# span, and enable OTLP span export in onrush-core — the same `otel` feature name/shape as
+# onrush-web's (see `crate::otel`'s module doc for why this rides the identical propagator
+# rather than a second one).
+otel = ["onrush-web/otel", "dep:opentelemetry", "dep:tracing-opentelemetry"]
+
+[dependencies]
+onrush-core = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-web = { workspace = true }
+onrush-macros = { workspace = true }
+
+axum = { workspace = true }
+rand = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_urlencoded = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+# `subscriptions/listen`'s graceful-closure watch channel (`sync`) and the background task that
+# waits for Ctrl-C/SIGTERM to trigger it (`signal`); `rt` for the `tokio::spawn` that runs that
+# task. Same feature set onrush-web's own graceful-shutdown listener (`app.rs::shutdown_signal`)
+# needs — duplicated here rather than shared because onrush-mcp has no visibility into
+# `Onrush::serve`'s lifecycle (see `transport::shutdown`'s module doc).
+tokio = { workspace = true, features = ["sync", "signal", "rt"] }
+# `subscriptions/listen`'s long-lived SSE stream (`once`/`chain`), the per-request
+# `notifications/progress`/`notifications/message` stream that rides a `tools/call`/
+# `resources/read`/`prompts/get` response (`once`/`iter`), and `wrappers::WatchStream` (`sync`)
+# turning the graceful-closure watch channel above into a stream. Same crate onrush-web's
+# dev-reload SSE endpoint already depends on.
+tokio-stream = { workspace = true, features = ["sync"] }
+# OAuth Resource Server: the self-contained, audience-bound access token is an
+# HMAC-SHA256 over base64url JSON claims — the same domain-separated MAC discipline
+# as onrush-auth's signed tokens. Also encodes/decodes the Streamable-HTTP `=?base64?...?=`
+# header-value sentinel (2026-07-28 request-metadata headers).
+base64 = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+# Behind the `oauth-external` feature only — external-IdP JWT/JWKS verification.
+jsonwebtoken = { workspace = true, optional = true }
+reqwest = { workspace = true, optional = true }
+# Behind the `otel` feature only — inbound W3C trace-context propagation (`_meta.traceparent`/
+# `tracestate`), the same versions onrush-web's identical `otel` feature pins.
+opentelemetry = { version = "0.32", optional = true }
+tracing-opentelemetry = { version = "0.33", optional = true }
+
+[dev-dependencies]
+onrush-test = { path = "../onrush-test" }
+# `tests/token_revocation.rs` drives the real `SessionRevocationVerifier` + `revoke_sessions`
+# end to end. onrush-auth does not depend on onrush-mcp, so this adds no cycle.
+onrush-auth = { path = "../onrush-auth" }
+tokio = { workspace = true, features = ["rt", "macros", "sync"] }
+tower = { workspace = true }
+onrush-pubsub = { path = "../onrush-pubsub" }
+toasty = { workspace = true }
+# `otel::otel_tests` needs an active subscriber for a span to report as enabled — process-wide
+# tracing has none installed under `cargo test` otherwise.
+tracing-subscriber = { workspace = true }
+# `otel::otel_tests` needs a real `tracing_opentelemetry::OpenTelemetryLayer` (backed by a
+# no-exporter `SdkTracerProvider`) registered as the subscriber so `Span::set_parent`/`context()`
+# actually do something — without one they're a documented, silent no-op (`SetParentError::
+# LayerNotFound`), which would let these tests pass even if the propagation code were deleted.
+opentelemetry_sdk = { version = "0.32", features = ["trace"] }
+# Raising a real SIGTERM at our own process — the same technique
+# `onrush-web`'s `resolves_on_sigterm_not_just_ctrl_c` test uses — to prove
+# `transport::shutdown::wait_for_shutdown_signal` and `Mcp::routes`'s graceful-closure
+# wiring actually respond to the signal, not just to a hand-rolled `watch::channel`.
+libc = "0.2"

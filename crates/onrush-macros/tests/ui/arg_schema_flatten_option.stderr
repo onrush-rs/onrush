@@ -1,0 +1,5 @@
+error: #[serde(flatten)] on an Option<T> is not supported — serde makes an optional flattened group all-or-nothing with silent data loss (a payload carrying only some of the inner type's keys deserializes to `None` and drops the keys it did carry), and no flat `required` list can describe that honestly; drop the Option, or drop flatten
+  --> tests/ui/arg_schema_flatten_option.rs:15:13
+   |
+15 |     #[serde(flatten)]
+   |             ^^^^^^^

@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: the input field `thread` of action `relocate` has the name of a relation of this resource: an input is not a relation. Rename the input field, or name a column with `args(Resource::COLUMN)` (it is written to the row). For a reference, name the role: `at_thread`, `for_thread` or `new_thread`
+  --> tests/ui/action_input_relation_clash.rs:37:32
+   |
+37 |     fn relocate(&self, input: &Move) -> Result<Changeset<Self>> {
+   |                                ^^^^ evaluation of `_` failed here

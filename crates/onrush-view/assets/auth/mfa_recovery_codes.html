@@ -1,0 +1,15 @@
+{% extends "onrush:layout" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="resource-header">
+  <h1>{{ title }}</h1>
+</header>
+<p><strong>Save these recovery codes now — this is the only time they will ever be shown.</strong>
+Each one works once, to sign in if you lose your authenticator app.</p>
+<ul>
+{% for code in codes %}
+  <li><code>{{ code }}</code></li>
+{% endfor %}
+</ul>
+<p><a href="{{ continue_url | sanitize_url }}">Continue</a></p>
+{% endblock %}

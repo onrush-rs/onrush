@@ -1,0 +1,64 @@
+[package]
+name = "onrush-view"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Escaped-by-default HTML views, layouts, form and htmx helpers for rush."
+
+[dependencies]
+brotli = { version = "8", optional = true }
+flate2 = { version = "1", optional = true }
+tempfile = { version = "3", optional = true }
+onrush-core = { workspace = true }
+# The `decimal` and `money` filters round with `RoundingStrategy`; the same crate as `onrush::Decimal`.
+rust_decimal = { workspace = true }
+# `SafeHtml: IntoResponse` — already in the graph through onrush-core.
+axum = { workspace = true }
+minijinja = { workspace = true }
+# Dev hot-reload (re-read templates on edit). Optional so apps that want a lean prod
+# build can drop it (and its `notify` file-watcher) with `default-features = false`.
+minijinja-autoreload = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tracing.workspace = true
+
+# Locale-aware number and date formatting (feature `icu`, off by default: no dependency without it).
+icu_decimal = { workspace = true, optional = true }
+icu_datetime = { workspace = true, optional = true }
+icu_locale = { workspace = true, optional = true }
+icu_provider = { workspace = true, optional = true }
+fixed_decimal = { workspace = true, optional = true }
+jiff-icu = { workspace = true, optional = true }
+jiff = { workspace = true, optional = true }
+
+[dev-dependencies]
+# `onrush_test::unique_temp_dir` for this crate's scratch directories. A
+# dev-dependency cycle (onrush-test depends back on this tree) — fine for
+# dev-dependencies, never a normal one; see the workspace root's `onrush` entry.
+onrush-test = { path = "../onrush-test" }
+# For the "Views & Templating" guide's doctests (`docs/views-templating.md`),
+# written the way an application actually imports (`use onrush::prelude::*;`).
+# Some examples wire an axum `Router` through `RouterExt` (`static_files`,
+# `fingerprinted_static`, …), which lives one layer up in onrush-web — reached
+# here only via the umbrella. A dev-dependency cycle (onrush depends on
+# onrush-view normally) — fine for dev-dependencies, never a normal one. See the
+# workspace root's comment on the `onrush` entry.
+onrush = { path = "../onrush" }
+
+[features]
+asset-digest = ["dep:brotli", "dep:flate2", "dep:tempfile"]
+default = ["hot-reload"]
+# Re-read `.html` templates from disk on edit when running in dev mode — the Phoenix-
+# style authoring loop. At runtime it only activates when `dev_mode()` is on, so a
+# release build with this feature still parses templates once.
+hot-reload = ["dep:minijinja-autoreload"]
+# Locale-aware `decimal`, `money`, `local_time` and `local_date` filters (ICU4X, compiled CLDR data).
+# Off by default: without it nothing is compiled in and the output is the English output.
+icu = ["dep:icu_decimal", "dep:icu_datetime", "dep:icu_locale", "dep:icu_provider", "dep:fixed_decimal", "dep:jiff-icu", "dep:jiff"]

@@ -1,0 +1,5 @@
+error: the input of action `why` is taken by reference, `input: &MyInput`: `run_many` runs the body once for each id with one cast value, and a `Secret` must not be copied
+  --> tests/ui/action_input_by_value.rs:24:26
+   |
+24 |     fn why(&self, input: Reason) -> onrush_orm::Result<Changeset<Self>> {
+   |                          ^^^^^^

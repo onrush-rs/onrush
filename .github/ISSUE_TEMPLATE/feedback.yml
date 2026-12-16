@@ -1,0 +1,17 @@
+name: Beta feedback
+description: Tell us about a workflow or a rough spot in the documentation.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to build?
+      description: Include the version and the command or guide you started with.
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What helped, and where did you get stuck?
+      description: Share a small example with fictional data. Keep security reports private.
+    validations:
+      required: true

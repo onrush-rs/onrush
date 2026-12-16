@@ -1,0 +1,5 @@
+error: routes!: `/posts/{post_id}/comments` conflicts with `/posts/{id}/comments` — same shape after `{}`-normalization (both normalize to `/posts/{}/comments`); axum would reject this at startup ("Insertion failed due to conflict with previously registered route"). Use the same placeholder name in both, or give one a genuinely different path.
+  --> tests/ui/routes_nested_conflict.rs:25:19
+   |
+25 |         resources "/comments" => CommentsController;
+   |                   ^^^^^^^^^^^

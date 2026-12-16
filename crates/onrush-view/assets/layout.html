@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="{{ lang | default("en") }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="generator" content="onrush">
+    {% if csrf %}<meta name="csrf-token" content="{{ csrf }}">{% endif %}
+    <title>{% block title %}{{ title | default(brand | default("onrush")) }}{% endblock %}</title>
+    {{ stylesheet | safe }}
+    {% block head %}{% endblock %}
+  </head>
+  <body{% if csrf %} hx-headers:inherited='{"X-CSRF-Token": "{{ csrf }}"}' hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'{% endif %}{% if dev_template %} data-onrush-template="{{ dev_template }}"{% endif %}>
+    {% block header %}<header class="rush-header">
+      <div class="container"><a class="brand" href="/">{{ brand | default("onrush") }}</a></div>
+    </header>{% endblock %}
+    <main class="container">
+      <div id="{{ flash_region_id }}">{% if flash_kind %}<div class="flash flash--{{ flash_kind }}" role="alert">{{ flash_message }}</div>{% endif %}</div>
+      {% block content %}{% endblock %}
+    </main>
+    {% block footer %}<footer class="rush-footer">
+      <div class="container">Powered by <a href="https://github.com/onrush-rs/onrush">onrush</a> — Rust + Ash, in the shape of Phoenix.</div>
+    </footer>{% endblock %}
+    {{ htmx | safe }}
+    <style{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ live_css | safe }}</style>
+    <script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ live_js | safe }}</script>
+    {% if dev_reload_js %}<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ dev_reload_js | safe }}</script>{% endif %}
+    {% if dev_agent_js %}<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>{{ dev_agent_js | safe }}</script>{% endif %}
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

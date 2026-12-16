@@ -1,0 +1,17 @@
+error: `id` must be `uuid` (or `Uuid`) or `i64`: `#[onrush::resource(id = uuid)]` (the default) or `#[onrush::resource(id = i64)]`
+ --> tests/ui/resource_attr_bad_arg.rs:2:29
+  |
+2 | #[onrush_orm::resource(id = serial)]
+  |                             ^^^^^^
+
+error: unknown argument: `#[onrush::resource]` accepts only `id = uuid` or `id = i64`
+ --> tests/ui/resource_attr_bad_arg.rs:7:24
+  |
+7 | #[onrush_orm::resource(table = "x")]
+  |                        ^^^^^
+
+error: `validate` is a `#[rush(..)]` option, not an argument of `#[onrush::resource]`: write `#[rush(validate = ..)]` on the struct, below `#[onrush::resource]` (`#[onrush::resource]` accepts only `id = uuid` or `id = i64`)
+  --> tests/ui/resource_attr_bad_arg.rs:12:24
+   |
+12 | #[onrush_orm::resource(validate = check)]
+   |                        ^^^^^^^^

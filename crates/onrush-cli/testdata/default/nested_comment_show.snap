@@ -1,0 +1,10 @@
+{% extends "onrush:layout" %}
+{% block content %}
+<h1>Comment #{{ record.id }}</h1>
+<dl>
+  <dt>Body</dt><dd>{{ record.body }}</dd>
+  <dt>Post</dt><dd><a href='{{ path("/posts/{id}", record.post_id) }}'>Post #{{ record.post_id }}</a></dd>
+</dl>
+<a class="btn" href='{{ path("/posts/{post_id}/comments/{id}/edit", parent_id, record.id) }}'>Edit</a> <a href='{{ path("/posts/{post_id}/comments", parent_id) }}'>← Back</a>
+{{ delete_form }}
+{% endblock %}

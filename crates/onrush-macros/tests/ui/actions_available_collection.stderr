@@ -1,0 +1,5 @@
+error: `available` is for a member action (one with `&self`): `draft` is a collection action, which has no row to test
+  --> tests/ui/actions_available_collection.rs:25:26
+   |
+25 |     #[action(available = Self::is_draft)]
+   |                          ^^^^^^^^^^^^^^

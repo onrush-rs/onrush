@@ -1,0 +1,5 @@
+error: unknown operation `fetch`; `#[rush(operations(..))]` takes `list`, `show`, `create`, `update` and `destroy` (a typed action narrows itself with `#[action(edges(..))]`)
+ --> tests/ui/operations_unknown.rs:5:25
+  |
+5 | #[rush(operations(list, fetch))]
+  |                         ^^^^^

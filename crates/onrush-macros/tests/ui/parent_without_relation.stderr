@@ -1,0 +1,5 @@
+error: #[rush(parent)] on `post_id` needs the relation that names the parent model: add `#[belongs_to(key = post_id, references = id)] parent: BelongsTo<Parent>` (not nullable) next to it
+  --> tests/ui/parent_without_relation.rs:18:12
+   |
+18 |     #[rush(parent)]
+   |            ^^^^^^

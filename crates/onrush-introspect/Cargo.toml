@@ -1,0 +1,102 @@
+[package]
+name = "onrush-introspect"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Framework-introspection MCP server for rush (à la Tidewave): expose schemas, routes, logs, metrics, and read-only SQL to AI agents — dev-gated."
+
+[features]
+alert-history = ["onrush-web/alert-history"]
+# Off by default: adds the `jobs_stats` tool — job counts by state and per
+# queue, the most recent discarded jobs with their errors, and the periodic
+# schedules registered on running JobRunners. Only makes sense for apps that
+# use onrush-jobs (the tool reads the `onrush_jobs` table that
+# `onrush_jobs::sync_schema` creates).
+jobs = ["dep:onrush-jobs"]
+
+# Off by default: the in-page dev agent (see `crate::agent`) — the chat overlay
+# every dev page carries, and the turn driver behind it. Separate from the MCP
+# server above because it spawns the developer's local `claude` CLI and mounts a
+# second MCP endpoint for that subprocess to call back into; an app that only
+# wants the introspection endpoint should not compile any of that.
+#
+# Note what is NOT here any more: no HTTP client. The dev agent used to hold an
+# API key and call a model provider itself, which made this crate the only
+# thing in the tree with an outbound model call. It is not any more — the CLI
+# does the talking, authenticated by the developer's own Claude Code login.
+agent = ["dep:tokio", "dep:tokio-stream", "dep:futures-util", "dep:rand"]
+
+[dependencies]
+onrush-core = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-web = { workspace = true }
+onrush-mcp = { workspace = true }
+# Behind the `jobs` feature only: the stats/discarded/schedules reads that the
+# `jobs_stats` tool is made of.
+onrush-jobs = { workspace = true, optional = true }
+
+axum = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+
+# Behind the `agent` feature only. `process` spawns the `claude` CLI and
+# `io-util` gives the line-oriented reader its `stream-json` stdout is decoded
+# with (`onrush-mailer` depends on the same pair, for the same `Command`
+# reason). `sync` carries the turn registry's broadcast/oneshot channels.
+tokio = { workspace = true, features = [
+    "rt",
+    "sync",
+    "time",
+    "process",
+    "io-util",
+], optional = true }
+tokio-stream = { workspace = true, features = ["sync"], optional = true }
+futures-util = { version = "0.3", optional = true }
+rand = { workspace = true, optional = true }
+# Behind the `agent` feature only: the MCP bridge dispatches an admitted request into the
+# `Mcp` router as a plain `tower` service. That indirection is what lets the bridge run the
+# *same* `admit` the other agent routes run — a `from_fn` layer cannot see `AppState`, an axum
+# handler can, so the bridge is a handler that forwards. See `agent::mcp_bridge`.
+tower = { workspace = true }
+
+# The fake-`claude` end-to-end target owns its own `fn main` (`harness = false`) for one
+# reason: it has to put a fake binary on `PATH`, and `std::env::set_var` is only sound while
+# the process is still single-threaded — which, under libtest's thread pool, it never is. See
+# that file's module doc.
+[[test]]
+name = "agent_cli"
+path = "tests/agent_cli.rs"
+harness = false
+
+[dev-dependencies]
+# `onrush_test::unique_temp_dir` for this crate's scratch directories. A
+# dev-dependency cycle (onrush-test depends back on this tree) — fine for
+# dev-dependencies, never a normal one; see the workspace root's `onrush` entry.
+onrush-test = { path = "../onrush-test" }
+# `net`/`time` for the agent tests: the MCP bridge is exercised over a real router, and the
+# end-to-end test drives a fake `claude` binary placed on PATH (CI has no Claude Code, so no
+# test may require the real one). `test-util` is what lets the browser-tool timeout test run
+# its five-second clock instantly — without it that one test would dominate the suite's runtime
+# and the alternative (shortening the real timeout for tests) would stop testing the shipped
+# value.
+tokio = { workspace = true, features = [
+    "rt",
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "time",
+    "test-util",
+] }
+tower = { workspace = true }
+onrush-pubsub = { path = "../onrush-pubsub" }
+# The feature-gated jobs_stats tests enqueue and drain real jobs (dev-deps
+# can't be optional; the test file itself is `#![cfg(feature = "jobs")]`).
+onrush-jobs = { path = "../onrush-jobs" }
+toasty = { workspace = true }

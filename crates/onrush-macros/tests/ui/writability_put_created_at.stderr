@@ -1,0 +1,22 @@
+error[E0277]: this column is managed by the framework: a changeset cannot set it
+  --> tests/ui/writability_put_created_at.rs:24:42
+   |
+24 |     let _ = Changeset::<Post>::new().put(Post::CREATED_AT, 5);
+   |                                      --- ^^^^^^^^^^^^^^^^ a managed column (`#[key]`, `created_at`, `updated_at`, `soft_delete` or `skip`)
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `Settable` is not implemented for `Managed`
+   = note: the server writes this column itself, so a changeset cannot set, cast or validate it; for a deliberate server-side write use `repo.db()` and say why in a comment
+help: the following other types implement trait `Settable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl Settable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `Writable`
+   | impl Settable for ServerSet {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `ServerSet`
+note: required by a bound in `onrush_orm::Changeset::<R>::put`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn put<T, W: Settable, V: PutValue<T>>(self, field: FieldRef<R, T, W>, value: V) -> Self {
+   |                      ^^^^^^^^ required by this bound in `Changeset::<R>::put`

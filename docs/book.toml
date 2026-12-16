@@ -1,0 +1,18 @@
+[book]
+title = "onrush"
+authors = ["The onrush contributors"]
+src = "src"
+language = "en"
+
+[output.html]
+git-repository-url = "https://github.com/onrush-rs/onrush"
+edit-url-template = "https://github.com/onrush-rs/onrush/edit/main/docs/src/{path}"
+default-theme = "navy"
+
+[output.html.playground]
+editable = false
+copy-js = true
+
+[output.html.fold]
+enable = true
+level = 1

@@ -1,0 +1,9 @@
+error[E0119]: conflicting implementations of trait `Debug` for type `Account`
+ --> tests/ui/debug_derive_conflict.rs:8:39
+  |
+8 | #[derive(Debug, Clone, toasty::Model, Resource)]
+  |          -----                        ^^^^^^^^ conflicting implementation for `Account`
+  |          |
+  |          first implementation here
+  |
+  = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)

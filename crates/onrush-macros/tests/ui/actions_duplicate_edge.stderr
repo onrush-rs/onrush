@@ -1,0 +1,13 @@
+error: edge `json` is listed twice
+  --> tests/ui/actions_duplicate_edge.rs:20:26
+   |
+20 |     #[action(edges(json, json))]
+   |                          ^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_duplicate_edge.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

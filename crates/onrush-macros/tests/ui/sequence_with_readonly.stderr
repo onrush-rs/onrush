@@ -1,0 +1,5 @@
+error: #[rush(readonly)] is implied by #[rush(sequence)] (the server assigns the number); drop `readonly`
+ --> tests/ui/sequence_with_readonly.rs:8:22
+  |
+8 |     #[rush(sequence, readonly)]
+  |                      ^^^^^^^^

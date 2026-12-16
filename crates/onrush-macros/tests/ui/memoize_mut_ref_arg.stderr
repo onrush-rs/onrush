@@ -1,0 +1,5 @@
+error: #[memoize] arguments cannot be `&mut` — memoized arguments are cache keys, so pass by value or by shared reference (`&T`) instead
+ --> tests/ui/memoize_mut_ref_arg.rs:7:49
+  |
+7 | fn bump(cache: &onrush_web::MemoCache, counter: &mut i32) -> i32 {
+  |                                                 ^^^^^^^^

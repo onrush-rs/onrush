@@ -1,0 +1,23 @@
+error[E0277]: `&str` cannot be put into a field of type `i64`
+  --> tests/ui/typed_changeset_wrong_value_type.rs:23:55
+   |
+23 |     let _ = Changeset::<Post>::new().put(Post::VIEWS, "ten");
+   |                                      ---              ^^^^^ this value does not fit the field
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `PutValue<i64>` is not implemented for `&str`
+   = note: `put` takes the field's own type (or `&str` for text, `i32` for `i64`, `i64` for `Decimal`, a bare value or `None` for an `Option` field)
+help: the following other types implement trait `PutValue<T>`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl PutValue<String> for &str {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `&str` implements `PutValue<std::string::String>`
+...
+   | impl PutValue<Option<String>> for &str {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `&str` implements `PutValue<std::option::Option<std::string::String>>`
+note: required by a bound in `onrush_orm::Changeset::<R>::put`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn put<T, W: Settable, V: PutValue<T>>(self, field: FieldRef<R, T, W>, value: V) -> Self {
+   |                                   ^^^^^^^^^^^ required by this bound in `Changeset::<R>::put`

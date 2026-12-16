@@ -1,0 +1,21 @@
+error[E0277]: `Level` cannot be a field of an action input
+  --> tests/ui/input_enum_not_derived.rs:11:12
+   |
+11 |     level: Level,
+   |            ^^^^^ unsupported input type
+   |
+help: the trait `onrush_orm::input::InputType` is not implemented for `Level`
+  --> tests/ui/input_enum_not_derived.rs:4:1
+   |
+ 4 | enum Level {
+   | ^^^^^^^^^^
+   = note: an input field is a `String` (use `one_of = [..]` for a closed choice), a fieldless enum with `#[derive(onrush::InputEnum)]`, an `i64` (an integer; add `datetime` or `decimal` for a date or an amount), an `f64`, a `bool`, a `Decimal` (an exact amount), a `Uuid` or a `Secret`, or an `Option` of one of them; lists, nested structs, other integer widths and free JSON are not supported
+   = help: the following other types implement trait `onrush_orm::input::InputType`:
+             Secret
+             bool
+             f64
+             i64
+             onrush_orm::Decimal
+             onrush_orm::prelude::Uuid
+             std::option::Option<T>
+             std::string::String

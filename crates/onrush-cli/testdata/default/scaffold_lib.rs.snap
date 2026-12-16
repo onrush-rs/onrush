@@ -1,0 +1,208 @@
+//! Application wiring — everything the app *is*, in one place.
+//!
+//! [`build_app`] connects the database, registers resources, and assembles the
+//! router. `src/main.rs` serves it; `tests/web.rs` drives the same router in-memory,
+//! so what you test is exactly what you ship.
+
+use onrush::prelude::*;
+
+// The app's route table — every `path!`/`path()` call (in handlers and templates)
+// and the template linter (`rush routes --check-templates`) verify against
+// exactly what's declared here; `rush routes` lists it too. This must sit
+// above `pub mod controllers;`/`pub mod resources;` below: `path!` becomes usable
+// from a module declared *after* this invocation, not one declared before it
+// (see `onrush_macros::routes`'s doc for why) — `rush gen resource <Name>`
+// adds a `resources "/x" => derived crate::resources::x::X;` line at the
+// `rush:routes` anchor below.
+// The `// rush:…` comments in this file (and in main.rs) are the anchors the
+// generators insert their wiring at: leave them where they are.
+onrush::routes! {
+    get "/" => home;
+    // rush:routes
+}
+
+// `rush gen resource <Name>` registers generated modules under these roots and wires
+// each resource into `routes!` above.
+pub mod controllers;
+pub mod resources;
+
+/// A demo live view — server-held state updated over a WebSocket. Delete it (and its
+/// registration in `build_app`) when you build real pages.
+#[derive(Default)]
+struct Counter {
+    count: i64,
+}
+
+#[async_trait]
+impl LiveView for Counter {
+    async fn handle_event(&mut self, event: &str, _p: &Value, _s: &mut Socket) -> EventResult {
+        match event {
+            "inc" => self.count += 1,
+            "dec" => self.count -= 1,
+            _ => return EventResult::Unhandled,
+        }
+        EventResult::Handled
+    }
+
+    fn render(&self) -> String {
+        // Template-first: the fragment is templates/counter.html, rendered through
+        // the same auto-escaping engine as every page (no hand escaping to forget).
+        self.render_template("counter.html", context! { count => self.count })
+    }
+}
+
+/// `GET /` — the welcome page, authored as `templates/home.html`. `conn.live` renders the
+/// counter on the server, so the page has real content before the socket connects. It returns
+/// `SafeHtml`, so the template prints it with plain `{{ counter }}`. (`live_container` is the
+/// variant with an empty container, for a view that needs no first paint.)
+async fn home(conn: Conn) -> Result<Response> {
+    let counter = conn.live("counter", &Value::Null).await?;
+    Ok(conn.render("home.html", context! { title => "Home", counter => counter }))
+}
+
+/// Prepare the database schema. This is the one place that picks between the two schema modes.
+///
+/// - **`sync_schema` (the default)**: creates missing tables from the models. It never alters a
+///   table. Use it until the first release, and delete the dev database after a model change.
+/// - **Managed migrations**: apply the files in `migrations/`, or in `migrations/sqlite` or
+///   `migrations/postgres` when that directory exists (`RUSH_MIGRATIONS_DIR` overrides the
+///   choice). A fresh or in-memory database gets every file, so tests keep working.
+///   `rush db baseline` adopts them at any time and rewrites the marked line below.
+///
+/// The two modes must not both run on one database: `sync_schema` refuses a database that
+/// `schema_migrations` manages.
+pub async fn prepare_schema(repo: &Repo) -> onrush::Result<()> {
+    repo.sync_schema().await // rush:schema-mode
+}
+
+/// Connect the repo of the app, with every repo-level choice (registered models, the claims
+/// source for roles). `build_app`, `src/bin/seed.rs` and `src/bin/console.rs` all connect
+/// through here, so they cannot drift apart. Add a repo choice at the anchor below, for example
+/// `.claims_from::<crate::resources::user::User>(|u| Claims::roles(u.role.split_whitespace()))`
+/// for role policies (`actor.has_role("manager")`). A repo without it resolves no role.
+pub async fn connect_repo(database_url: &str) -> onrush::Result<Repo> {
+    Repo::builder()
+        // Every `#[derive(Resource)]` model linked into this binary registers itself,
+        // so a new resource needs no edit here.
+        .register_all()
+        // The pool limits of `DATABASE_POOL_SIZE` and `DATABASE_POOL_TIMEOUT`.
+        .pool(PoolOptions::from_env()?)
+        // rush:repo
+        .connect(database_url)
+        .await
+}
+
+/// The one config path of the app. `build_app` runs every config through it, and `src/main.rs`,
+/// `src/bin/seed.rs` and `src/bin/console.rs` start from [`app_config`], so they all see the
+/// same settings. Put app defaults at the anchor below, for example
+/// `config.with_default_time_zone("Europe/Warsaw")` (`RUSH_TIME_ZONE` still wins). It must be
+/// safe to run twice on one config.
+pub fn configure(config: Config) -> onrush::Result<Config> {
+    Ok(config) // rush:config
+}
+
+/// The config of the environment (`Config::from_env`), after [`configure`]. `main`, the seed
+/// and the console call it. A test calls `build_app(Config::for_test())`, which runs
+/// [`configure`] itself.
+pub fn app_config() -> onrush::Result<Config> {
+    configure(Config::from_env()?)
+}
+
+/// Connect the repo of `config`: [`connect_repo`], then the time zone of the config. Use it
+/// wherever you have a `Config`. A repo that no app has booted works in UTC until you do
+/// this, so a seed would book a visit in the wrong zone. `build_app` boots the app, which
+/// sets the zone again.
+pub async fn connect_configured_repo(config: &Config) -> onrush::Result<Repo> {
+    let repo = connect_repo(&config.database_url).await?;
+    repo.use_time_zone(config.time_zone.clone());
+    repo.use_clock(config.clock());
+    Ok(repo)
+}
+
+/// Build the application: connect the database, register resources, assemble the
+/// router. Returns the [`Onrush`] app (it owns the shared state and serves the
+/// router) and the router itself, so tests can drive the exact production wiring
+/// against an in-memory database — see `tests/web.rs`.
+pub async fn build_app(config: Config) -> onrush::Result<(Onrush, PolicyRouter)> {
+    let config = configure(config)?;
+    config.validate()?;
+    config.require_persistent_database()?;
+    let repo = connect_configured_repo(&config).await?;
+    // One place decides how the schema is prepared: `prepare_schema` below. Tests, `main`
+    // and `src/bin/seed.rs` all call it, so they never disagree.
+    prepare_schema(&repo).await?;
+    // rush:schema
+
+    let in_dev = config.environment.is_dev();
+
+    // The live registry is managed, so `conn.live(..)` can render a view on the server, and
+    // `onrush::live::server::routes` serves the same registry over the socket.
+    let live = LiveRegistry::new().register::<Counter>("counter");
+    // rush:live
+    let live = std::sync::Arc::new(live);
+
+    // One builder holds every boot-time choice; `startup()` applies them in one fixed
+    // order (assets, templates dir, template-env hooks, `.boot(...)` steps) and then
+    // preflights the schema and every template — so a broken template is a named boot
+    // failure, in tests as well as under `serve`. Add shared state with `.manage(...)`
+    // and extension installers with `.boot(...)`; see the `Onrush` docs.
+    let app = Onrush::new(config, repo)
+        .manage(live.clone())
+        // Render HTML pages from `.html` files under `templates/` (hot-reloaded in
+        // dev). Relative, so it follows the deployment: `templates/` next to the
+        // directory the app is started from.
+        .templates("templates");
+    // Shared state and boot-time choices the generators add (`rush gen auth|mailer|
+    // tailwind`, attachment storage) go here, as `let app = app.manage(…);`.
+    // Dev mailbox, step 1 of 2 (step 2 is in the `if in_dev` block below). The managed mailer
+    // must deliver through the mailbox, so build both here. The auth mails need a sender:
+    // keep `with_default_from`. Have you run `rush gen mailer`? Then pass `mailbox.clone()`
+    // to its `Mailer::new(..)` and add no second mailer.
+    // let mailbox = onrush::mailer::MailboxAdapter::new(onrush::mailer::LoggerAdapter::new());
+    // let mailer = onrush::mailer::Mailer::new(mailbox.clone())
+    //     .with_default_from(("My App", "no-reply@example.com"));
+    // let app = app.manage(mailer);
+    // rush:manage
+    let app = app.startup().await?;
+    let state = app.state().clone();
+
+    // Browser-facing routes run the browser pipeline: signed session cookies, flash,
+    // and CSRF protection on every form submission.
+    let browser = routes().merge(onrush::live::server::routes(live));
+    // rush:browser
+    let public = Router::new()
+        .observability()
+        .static_assets("/static", "static", app.config().environment)?;
+    let mut router = PolicyRouter::browser(browser, state)
+        .merge(PolicyRouter::independently_authenticated(public));
+    // rush:router
+
+    if in_dev {
+        // Framework introspection over MCP (agents reach it via .mcp.json): list
+        // resources and routes, read recent logs, run read-only SQL. Mounted outside
+        // the browser pipeline (MCP clients carry no CSRF token), and only in dev —
+        // the server is also dev-gated internally as a second line of defense.
+        router = router.merge(PolicyRouter::independently_authenticated(
+            onrush::introspect::IntrospectServer::new().routes("/_introspect/mcp"),
+        ));
+
+        // The in-page dev agent: a chat panel in every dev page, with an element picker.
+        // The browser half is injected automatically by the layout; this mounts the server
+        // half it talks to. The agent is the `claude` CLI, spawned per message and
+        // authenticated by your existing Claude Code login — no API key. Without Claude
+        // Code installed the panel says so and nothing else changes. Dev-only and
+        // loopback-only, and like the MCP endpoint above it is gated internally too.
+        router = router.merge(PolicyRouter::independently_authenticated(
+            onrush::introspect::AgentServer::new().routes("/__rush/dev/agent"),
+        ));
+
+        // Dev mailbox: browse every email the app sends (reset links!) at /dev/mailbox.
+        // Step 2 of 2. Step 1 is the two commented lines at `rush:manage` above. Add the
+        // `mailer` feature to the `onrush` dependency in Cargo.toml, then uncomment:
+        // router = router.merge(PolicyRouter::independently_authenticated(mailbox.routes("/dev/mailbox")));
+    }
+
+    Ok((app, router))
+}
+
+// rush:functions

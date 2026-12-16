@@ -1,0 +1,5 @@
+error: #[memoize] functions must take `cache: &MemoCache` as their first parameter — the name `cache` and the type `&MemoCache` are both required, e.g. `async fn current_user(cache: &MemoCache, id: i64) -> User { … }`
+ --> tests/ui/memoize_wrong_cache_param.rs:7:13
+  |
+7 | fn greeting(session: &onrush_web::Session, name: &str) -> String {
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

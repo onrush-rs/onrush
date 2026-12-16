@@ -1,0 +1,13 @@
+error: policy `may_update` (update) takes no `self`: it is `fn(actor: &Actor) -> Filter<Self>` or `fn(actor: &Actor, record: &Self) -> Access`
+  --> tests/ui/policy_with_self.rs:21:19
+   |
+21 |     fn may_update(&self, actor: &Actor) -> Access {
+   |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Access`, `Filter`, and `Result`
+ --> tests/ui/policy_with_self.rs:4:18
+  |
+4 | use onrush_orm::{Access, Filter, Result};
+  |                  ^^^^^^  ^^^^^^  ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

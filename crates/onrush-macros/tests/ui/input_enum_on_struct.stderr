@@ -1,0 +1,5 @@
+error: `InputEnum` derives on a fieldless enum; for a struct of arguments derive `ActionInput`
+ --> tests/ui/input_enum_on_struct.rs:5:1
+  |
+5 | struct Choice {
+  | ^^^^^^

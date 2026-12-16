@@ -1,0 +1,53 @@
+[package]
+name = "onrush-live"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "rush Live — server-rendered, WebSocket-driven reactive views (a LiveView for Rust)."
+
+[dependencies]
+onrush-core = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-pubsub = { workspace = true }
+onrush-view = { workspace = true }
+onrush-web = { workspace = true }
+
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+axum = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+tracing.workspace = true
+# Signed mount-params grants (digest stored in the HMAC-signed session). The
+# upload tickets in `upload_grant` take their HMAC/base64 from
+# `onrush_core::crypto` instead, so this crate needs no `hmac` of its own.
+sha2.workspace = true
+base64.workspace = true
+# Two uses: the random segment in a live upload's storage key, so the key is
+# never derived solely from client-chosen values (see `server::upload_handler`),
+# and the per-mint nonce in a slot ticket, so two tickets are never
+# byte-identical (see `upload_grant`/`upload_budget`).
+rand.workspace = true
+# `FutureExt::catch_unwind`: a panicking view callback must not silently kill the
+# connection task — it's caught, reported, and the socket stays alive.
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+# `onrush_test::unique_temp_dir` for this crate's scratch directories. A
+# dev-dependency cycle (onrush-test depends back on this tree) — fine for
+# dev-dependencies, never a normal one; see the workspace root's `onrush` entry.
+onrush-test = { path = "../onrush-test" }
+# The ws integration test drives a real upgrade + join through axum's server
+# (tokio-tungstenite is what axum's own ws feature builds on — no new tree).
+tokio-tungstenite = "0.30"
+tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
+# The live-uploads e2e test POSTs a real multipart body to the built-in
+# /live/uploads route, alongside the WS harness's own frames.
+reqwest = { workspace = true, features = ["multipart"] }
+

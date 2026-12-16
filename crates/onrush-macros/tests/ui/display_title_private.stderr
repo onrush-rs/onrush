@@ -1,0 +1,5 @@
+error: #[rush(title)] and #[rush(hide(..))] cannot go on a #[rush(private)] column: it is never shown
+ --> tests/ui/display_title_private.rs:8:21
+  |
+8 |     #[rush(private, title = "Secret")]
+  |                     ^^^^^

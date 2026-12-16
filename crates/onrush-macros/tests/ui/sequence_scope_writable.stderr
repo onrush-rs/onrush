@@ -1,0 +1,5 @@
+error: `scope = shop_id` must be a column that the server sets: mark `shop_id` `#[rush(readonly)]` (and `put` it), or use the `#[rush(actor)]` or `#[rush(parent)]` column
+  --> tests/ui/sequence_scope_writable.rs:10:12
+   |
+10 |     #[rush(sequence(scope = shop_id))]
+   |            ^^^^^^^^

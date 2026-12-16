@@ -1,0 +1,5 @@
+error: `picker_label_with` needs a row label: add `label_with` or `#[rush(label)]`. The page prints that label, and the picker prints this one
+ --> tests/ui/display_picker_label_alone.rs:8:8
+  |
+8 | #[rush(picker_label_with = picker)]
+  |        ^^^^^^^^^^^^^^^^^

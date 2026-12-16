@@ -1,0 +1,5 @@
+error: routes!: `as id` would name the parent's placeholder like the nested child's own `{id}` (`/posts/{id}/comments/{id}`); pick another name, e.g. `as post_id`
+  --> tests/ui/routes_nested_as_id.rs:19:46
+   |
+19 |     resources "/posts" => PostsController as id {
+   |                                              ^^

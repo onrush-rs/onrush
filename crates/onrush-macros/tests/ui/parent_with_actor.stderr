@@ -1,0 +1,5 @@
+error: #[rush(parent)] cannot combine with #[rush(actor)] (the owner column and the parent key are different columns); drop one of them
+  --> tests/ui/parent_with_actor.rs:18:12
+   |
+18 |     #[rush(parent, actor)]
+   |            ^^^^^^

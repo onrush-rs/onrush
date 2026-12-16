@@ -1,0 +1,5 @@
+error: an `i64` field takes a whole number: `default = 0`
+ --> tests/ui/default_wrong_type.rs:9:22
+  |
+9 |     #[rush(default = "x")]
+  |                      ^^^

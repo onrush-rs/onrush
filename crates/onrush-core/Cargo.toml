@@ -1,0 +1,72 @@
+[package]
+name = "onrush-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Core types (errors, config, environment) shared across the rush framework."
+
+[dependencies]
+tokio = { workspace = true, features = ["rt"] }
+anyhow.workspace = true
+serde.workspace = true
+# For `crypto`: the HMAC-SHA256 + URL-safe-base64 primitives every signed-token
+# layer above (session cookies, onrush-auth tokens, live upload tickets, MCP access
+# tokens) is built from. Unconditional rather than feature-gated — three small,
+# no-std-capable crates that every one of those consumers already pulls in, and a
+# default-off feature would only invite a caller to miss it and re-copy the code.
+base64.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+zeroize.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid = { workspace = true }
+rust_decimal = { workspace = true }
+# The app time zone (`time::TimeZone`): IANA lookup and DST-correct day boundaries.
+jiff = { workspace = true }
+
+# `impl IntoResponse for Error`, so handlers can return
+# `onrush_core::Result<Response>` directly (one Result everywhere). Unconditional
+# rather than feature-gated: the orphan rule forces the impl to live here next to
+# `Error`, and every consumer of this crate in the tree reaches it through
+# onrush-web, which turned the flag on for everyone anyway.
+axum = { workspace = true }
+
+# Optional OpenTelemetry export (OTLP), behind the `otel` feature. Inert unless
+# `OTEL_EXPORTER_OTLP_ENDPOINT` is also set at runtime.
+opentelemetry = { version = "0.32", optional = true }
+opentelemetry_sdk = { version = "0.32", features = ["rt-tokio"], optional = true }
+opentelemetry-otlp = { version = "0.32", features = ["grpc-tonic"], optional = true }
+tracing-opentelemetry = { version = "0.33", optional = true }
+
+[features]
+# Export `tracing` spans over OTLP and propagate W3C trace context. Off by default
+# so the baseline observability stays dependency-light.
+otel = [
+    "dep:opentelemetry",
+    "dep:opentelemetry_sdk",
+    "dep:opentelemetry-otlp",
+    "dep:tracing-opentelemetry",
+]
+
+[dev-dependencies]
+# `rt-multi-thread` is only for the "Core Concepts" guide's `#[tokio::main]`
+# doctest (the plain-attribute form assumes the multi-thread scheduler); the rest
+# of this crate's tests only need `rt`.
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
+# For the "Core Concepts" guide's doctests (`docs/core-concepts.md`), which are
+# written the way an application actually uses onrush — `use onrush::prelude::*;`,
+# a `#[derive(toasty::Model, Resource)]` struct, a `Controller`. A dev-dependency
+# cycle (this crate compiles `onrush`, which depends back on `onrush-core`) —
+# fine for dev-dependencies, never a normal one. See the workspace root's comment
+# on the `onrush` entry.
+onrush = { path = "../onrush" }
+toasty = { workspace = true }

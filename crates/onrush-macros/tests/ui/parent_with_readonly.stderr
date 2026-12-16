@@ -1,0 +1,5 @@
+error: #[rush(readonly)] is implied by #[rush(parent)] (the parent key is server-stamped and never mass-assignable); drop `readonly`
+  --> tests/ui/parent_with_readonly.rs:18:20
+   |
+18 |     #[rush(parent, readonly)]
+   |                    ^^^^^^^^

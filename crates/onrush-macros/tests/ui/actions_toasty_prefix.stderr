@@ -1,0 +1,13 @@
+error: action `get_by_title` collides with `Post::get_by_title`, which `toasty::Model` generates on the model (a duplicate definition) or onrush's own traits provide (which the action would silently shadow); rename it (for example `a more specific verb`)
+  --> tests/ui/actions_toasty_prefix.rs:21:8
+   |
+21 |     fn get_by_title(&self) -> Result<Changeset<Self>> {
+   |        ^^^^^^^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_toasty_prefix.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

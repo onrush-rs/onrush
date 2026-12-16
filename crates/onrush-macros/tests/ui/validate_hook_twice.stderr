@@ -1,0 +1,5 @@
+error: duplicate `validate` — a resource has one validation hook; compose several rules inside that one function
+ --> tests/ui/validate_hook_twice.rs:9:22
+  |
+9 | #[rush(validate = a, validate = a)]
+  |                      ^^^^^^^^

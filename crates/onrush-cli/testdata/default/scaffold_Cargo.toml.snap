@@ -1,0 +1,57 @@
+[package]
+name = "snap_app"
+version = "0.1.0"
+edition = "2024"
+# Three binaries ship with the scaffold (the app + src/bin/seed.rs +
+# src/bin/console.rs); this keeps a bare `cargo run` unambiguous — without it,
+# cargo refuses with "could not determine which binary to run".
+default-run = "snap_app"
+
+[features]
+asset-digest = ["onrush/asset-digest"]
+# Swap SQLite (the default) for Postgres with no code changes: build with
+# `--features postgres` and set DATABASE_URL=postgres://…  — Toasty picks the driver
+# from the URL scheme; the only thing you change is the connection string.
+postgres = ["onrush/postgres"]
+
+[dependencies]
+# onrush isn't on crates.io yet, so depend on it from git, pinned to the release
+# commit this CLI was built from. Keep the full immutable `rev` in version control.
+#
+# ONE dependency, one pin: every extension ships as a FEATURE of this crate and is
+# re-exported as `onrush::<name>`, so there is never a second git line to keep in
+# lockstep. `introspect` and `dev-agent` are on out of the box — framework
+# introspection over MCP (see .mcp.json and src/lib.rs), and the in-page dev chat
+# overlay built on it. To drop one, remove it from this list AND its mount in
+# src/lib.rs (the `IntrospectServer` / `AgentServer` lines) — the feature gates
+# the crate, so code referencing it stops compiling once the feature is gone.
+# Add any of these names to turn an extension on:
+#
+#   auth           password authentication (`rush gen auth`)
+#   mailer         email with pluggable adapters (`rush gen mailer`)
+#   jobs           database-backed background jobs (`rush gen job`)
+#   json           JSON CRUD + schema API (`rush gen resource --json`)
+#   mcp            MCP servers (`rush gen mcp`); resources become MCP tools through `Mcp::new(..).resource::<R>()`
+#   admin          dev-gated writable HTML admin with an actor picker
+#   i18n           Fluent translations
+#   introspect     framework-introspection MCP server (on by default)
+#   dev-agent      in-page dev chat overlay, driving the `claude` CLI (on by default)
+#   storage-cloud  (experimental) S3 / GCS / Azure file storage
+#   cluster        (experimental) multi-node pub/sub and live views
+#
+# An extension's own opt-ins forward as `<extension>-<flag>`, e.g. `mailer-smtp`,
+# `auth-passkeys`, `i18n-error-pages`.
+onrush = { git = "https://github.com/onrush-rs/onrush", rev = "<REV>", features = ["introspect", "dev-agent"] }
+tokio = { version = "1", features = ["full"] }
+# `#[derive(toasty::Model)]` resolves through the prelude, so there's no direct toasty
+# dependency; views are authored as HTML templates under `templates/`.
+
+[dev-dependencies]
+# In-memory request tests with cookies + CSRF handled for you (see tests/web.rs).
+onrush-test = { git = "https://github.com/onrush-rs/onrush", rev = "<REV>" }
+
+# What `rush gen` follows for new resources, auth and jobs (`--id uuid|i64` on a
+# command overrides `id`). Ids are opaque strings in URLs, JSON and MCP.
+# `database = "postgres"` marks a PostgreSQL app.
+[package.metadata.onrush]
+id = "uuid"

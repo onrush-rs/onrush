@@ -1,0 +1,5 @@
+<section id="my-posts">
+  <h2>Your posts</h2>
+  {% if titles %}<ul>{% for title in titles %}<li>{{ title }}</li>{% endfor %}</ul>
+  {% else %}<p>Nothing of yours yet.</p>{% endif %}
+</section>

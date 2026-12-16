@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: routes!: action `publish` is not marked `#[action(many)]`: list it as `actions publish`, without `many`
+  --> tests/ui/routes_derived_many_marked_plain.rs:32:55
+   |
+32 |     resources "/posts" => derived Post { actions many publish; };
+   |                                                       ^^^^^^^ evaluation of `routes::_` failed here

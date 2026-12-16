@@ -1,0 +1,5 @@
+error: a resource may declare at most one #[rush(sequence)] column
+  --> tests/ui/sequence_twice.rs:13:5
+   |
+13 |     other: i64,
+   |     ^^^^^

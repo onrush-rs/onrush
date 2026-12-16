@@ -1,0 +1,30 @@
+[package]
+name = "onrush-cluster"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Distributed pub/sub clustering for onrush, over iroh."
+
+[dependencies]
+onrush-core.workspace = true
+onrush-pubsub.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "macros", "time", "fs"] }
+tracing.workspace = true
+serde = { workspace = true }
+iroh.workspace = true
+iroh-gossip.workspace = true
+postcard.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+rand.workspace = true
+n0-future.workspace = true
+
+[dev-dependencies]
+# `onrush_test::unique_temp_dir` for this crate's scratch directories. A
+# dev-dependency cycle (onrush-test depends back on this tree) — fine for
+# dev-dependencies, never a normal one; see the workspace root's `onrush` entry.
+onrush-test = { path = "../onrush-test" }
+tokio = { workspace = true, features = ["full"] }

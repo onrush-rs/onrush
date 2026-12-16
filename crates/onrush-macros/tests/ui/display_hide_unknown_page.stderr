@@ -1,0 +1,5 @@
+error: unknown page `json`; `#[rush(hide(..))]` takes `index`, `show` and `form`. `hide` is layout only: JSON, MCP and CSV still serve the column. To keep a column from them, use `#[rush(private)]` or `#[rush(read_if = path::fn)]`
+ --> tests/ui/display_hide_unknown_page.rs:8:17
+  |
+8 |     #[rush(hide(json))]
+  |                 ^^^^

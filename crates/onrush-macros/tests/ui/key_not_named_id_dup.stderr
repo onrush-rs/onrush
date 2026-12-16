@@ -1,0 +1,5 @@
+error: #[derive(Resource)] requires the `#[key]` field to be named `id` — this model already has a separate `id` field: make that field the `#[key]` (and rename or drop this one) instead of renaming this field
+ --> tests/ui/key_not_named_id_dup.rs:8:5
+  |
+8 |     pk: i64,
+  |     ^^

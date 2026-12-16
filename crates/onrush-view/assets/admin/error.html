@@ -1,0 +1,10 @@
+{% extends "onrush:layout" %}
+{% block head %}{% include "onrush:admin/style.html" %}{% endblock %}
+{% block header %}{% include "onrush:admin/chrome.html" %}{% endblock %}
+{% block content %}
+<header class="resource-header">
+  <h1>{{ status }} {{ title }}</h1>
+</header>
+<p role="alert">{{ message }}</p>
+<p><a href="{{ admin.home | sanitize_url }}">{{ rush_ui.back_to_index }}</a></p>
+{% endblock %}

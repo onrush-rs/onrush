@@ -1,0 +1,5 @@
+error: routes!: `live;` is only available on a derived mount (`resources "/posts" => derived Post { live; }`): a controller renders its own pages, so there is nothing for the framework to keep live. Make the page a live view (`live_container`), or derive the resource's pages
+  --> tests/ui/routes_live_on_controller.rs:14:45
+   |
+14 |     resources "/posts" => PostsController { live; };
+   |                                             ^^^^

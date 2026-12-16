@@ -1,0 +1,5 @@
+error: `id` is given twice: keep one `id = uuid` or `id = i64`
+ --> tests/ui/resource_attr_id_twice.rs:2:35
+  |
+2 | #[onrush_orm::resource(id = uuid, id = i64)]
+  |                                   ^^

@@ -1,0 +1,17 @@
+[package]
+name = "bench-resources"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Compile-time budget fixture: 23 Resource models plus a routes! table of 221 routes (see scripts/compile-budget.sh)."
+
+[dependencies]
+# The same single dependency a scaffolded app has.
+onrush = { path = "../../crates/onrush" }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+# The contract snapshots (`tests/contract_snapshots.rs`) mount the JSON and MCP edges.
+onrush = { path = "../../crates/onrush", features = ["json", "mcp"] }
+serde_json = { workspace = true }
+tower = { workspace = true }

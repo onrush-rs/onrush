@@ -1,0 +1,23 @@
+error[E0425]: cannot find function `live_mount` in crate `onrush_live`
+  --> tests/ui/removed_0_21_aliases.rs:22:26
+   |
+22 |     let _ = onrush_live::live_mount(session, "x", &v);
+   |                          ^^^^^^^^^^ not found in `onrush_live`
+
+error[E0425]: cannot find function `live_mount_with` in crate `onrush_live`
+  --> tests/ui/removed_0_21_aliases.rs:23:26
+   |
+23 |     let _ = onrush_live::live_mount_with(session, "x", &v, Default::default());
+   |                          ^^^^^^^^^^^^^^^ not found in `onrush_live`
+
+error[E0599]: no method named `in_` found for struct `FieldRef<Post, std::string::String>` in the current scope
+  --> tests/ui/removed_0_21_aliases.rs:14:25
+   |
+14 |     let _ = Post::TITLE.in_(["a"]);
+   |                         ^^^ method not found in `FieldRef<Post, std::string::String>`
+
+error[E0599]: no method named `delete_all` found for struct `onrush_orm::Query<'a, R>` in the current scope
+  --> tests/ui/removed_0_21_aliases.rs:16:34
+   |
+16 |     let _ = repo.query::<Post>().delete_all().await;
+   |                                  ^^^^^^^^^^ method not found in `onrush_orm::Query<'_, Post>`

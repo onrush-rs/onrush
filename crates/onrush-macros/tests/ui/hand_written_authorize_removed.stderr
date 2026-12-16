@@ -1,0 +1,15 @@
+error[E0407]: method `actor_aware` is not a member of trait `Resource`
+  --> tests/ui/hand_written_authorize_removed.rs:19:5
+   |
+19 | /     fn actor_aware() -> bool {
+20 | |         true
+21 | |     }
+   | |_____^ not a member of trait `Resource`
+
+error[E0407]: method `authorize` is not a member of trait `Resource`
+  --> tests/ui/hand_written_authorize_removed.rs:22:5
+   |
+22 | /     fn authorize(_: &Actor, _: Action, _: Option<&Self>) -> Result<()> {
+23 | |         Ok(())
+24 | |     }
+   | |_____^ not a member of trait `Resource`

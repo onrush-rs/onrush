@@ -1,0 +1,9 @@
+<div class="card" id="{{ item.id }}">
+  <p>{{ item.body }}</p>
+  {% if item.is_owner %}
+  <button type="button"
+          hx-delete="{{ path('/posts/{}/comments/{}', item.post_id, item.id) }}"
+          hx-target="closest .card" hx-swap="outerHTML swap:200ms"
+          hx-confirm="Delete this comment?">Delete</button>
+  {% endif %}
+</div>

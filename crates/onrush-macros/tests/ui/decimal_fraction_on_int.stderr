@@ -1,0 +1,5 @@
+error: `0.5` has a fraction, but this field is not a `Decimal`: an integer or float field takes a whole-number bound. Use a `Decimal` field for a fractional bound
+ --> tests/ui/decimal_fraction_on_int.rs:9:18
+  |
+9 |     #[rush(min = 0.5)]
+  |                  ^^^

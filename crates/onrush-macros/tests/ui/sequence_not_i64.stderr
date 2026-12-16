@@ -1,0 +1,8 @@
+error[E0308]: mismatched types
+ --> tests/ui/sequence_not_i64.rs:8:12
+  |
+8 |     #[rush(sequence)]
+  |            ^^^^^^^^
+  |            |
+  |            expected `i64`, found `String`
+  |            expected `i64` because of return type

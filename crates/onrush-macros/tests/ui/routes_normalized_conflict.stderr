@@ -1,0 +1,5 @@
+error: routes!: `/orders/{oid}` conflicts with `/orders/{id}` — same shape after `{}`-normalization (both normalize to `/orders/{}`); axum would reject this at startup ("Insertion failed due to conflict with previously registered route"). Use the same placeholder name in both, or give one a genuinely different path.
+  --> tests/ui/routes_normalized_conflict.rs:12:9
+   |
+12 |     get "/orders/{oid}" => show_again;
+   |         ^^^^^^^^^^^^^^^

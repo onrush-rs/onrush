@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: routes!: action `retire` of `Post` is not projected to the HTML edge: its `#[action(edges(..))]` leaves out `html`; add `html` or drop it from `actions`
+  --> tests/ui/routes_derived_action_edges_none.rs:26:50
+   |
+26 |     resources "/posts" => derived Post { actions retire; };
+   |                                                  ^^^^^^ evaluation of `routes::_` failed here

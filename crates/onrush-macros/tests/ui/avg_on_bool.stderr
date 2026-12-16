@@ -1,0 +1,82 @@
+error[E0277]: `sum`/`avg` need a numeric field, but this field is `bool`
+  --> tests/ui/avg_on_bool.rs:16:38
+   |
+16 |     let _ = repo.query::<Post>().avg(Post::PUBLISHED).await;
+   |                                  --- ^^^^^^^^^^^^^^^ the trait `SummableField` is not implemented for `bool`
+   |                                  |
+   |                                  required by a bound introduced by this call
+   |
+   = note: SUM and AVG are supported on `i64`, `f64` and `Decimal` columns (and `Option`s of them); to count rows use `.count()`, to pick an extreme of a text column use `.min(...)`/`.max(...)`
+help: the following other types implement trait `SummableField`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl SummableField for i64 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `i64`
+...
+   | impl SummableField for f64 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `f64`
+...
+   | impl SummableField for onrush_core::Decimal {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `onrush_orm::Decimal`
+...
+   | impl<T: SummableField> SummableField for Option<T> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::option::Option<T>`
+note: required by a bound in `onrush_orm::Query::<'a, R>::avg`
+  --> $WORKSPACE/crates/onrush-orm/src/query.rs
+   |
+   |     pub async fn avg<T: crate::SummableField, W>(
+   |                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Query::<'a, R>::avg`
+
+error[E0277]: `sum`/`avg` need a numeric field, but this field is `bool`
+  --> tests/ui/avg_on_bool.rs:16:13
+   |
+16 |     let _ = repo.query::<Post>().avg(Post::PUBLISHED).await;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `SummableField` is not implemented for `bool`
+   |
+   = note: SUM and AVG are supported on `i64`, `f64` and `Decimal` columns (and `Option`s of them); to count rows use `.count()`, to pick an extreme of a text column use `.min(...)`/`.max(...)`
+help: the following other types implement trait `SummableField`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl SummableField for i64 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `i64`
+...
+   | impl SummableField for f64 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `f64`
+...
+   | impl SummableField for onrush_core::Decimal {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `onrush_orm::Decimal`
+...
+   | impl<T: SummableField> SummableField for Option<T> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::option::Option<T>`
+note: required by a bound in `onrush_orm::Query::<'a, R>::avg`
+  --> $WORKSPACE/crates/onrush-orm/src/query.rs
+   |
+   |     pub async fn avg<T: crate::SummableField, W>(
+   |                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Query::<'a, R>::avg`
+
+error[E0277]: `sum`/`avg` need a numeric field, but this field is `bool`
+  --> tests/ui/avg_on_bool.rs:16:55
+   |
+16 |     let _ = repo.query::<Post>().avg(Post::PUBLISHED).await;
+   |                                                       ^^^^^ the trait `SummableField` is not implemented for `bool`
+   |
+   = note: SUM and AVG are supported on `i64`, `f64` and `Decimal` columns (and `Option`s of them); to count rows use `.count()`, to pick an extreme of a text column use `.min(...)`/`.max(...)`
+help: the following other types implement trait `SummableField`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl SummableField for i64 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `i64`
+...
+   | impl SummableField for f64 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `f64`
+...
+   | impl SummableField for onrush_core::Decimal {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `onrush_orm::Decimal`
+...
+   | impl<T: SummableField> SummableField for Option<T> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::option::Option<T>`
+note: required by a bound in `onrush_orm::Query::<'a, R>::avg`
+  --> $WORKSPACE/crates/onrush-orm/src/query.rs
+   |
+   |     pub async fn avg<T: crate::SummableField, W>(
+   |                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Query::<'a, R>::avg`

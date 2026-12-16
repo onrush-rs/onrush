@@ -1,0 +1,5 @@
+error: `prepare` is declared twice
+  --> tests/ui/actions_prepare_twice.rs:23:30
+   |
+23 |     #[action(prepare = prep, prepare = prep)]
+   |                              ^^^^^^^

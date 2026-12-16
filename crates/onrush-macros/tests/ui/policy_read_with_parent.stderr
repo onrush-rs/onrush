@@ -1,0 +1,5 @@
+error: the read policy `visible` must be a filter, `fn(actor: &Actor) -> Filter<Self>`: a read scopes lists, counts and pages in SQL, which a function of the parent row cannot do
+  --> tests/ui/policy_read_with_parent.rs:29:16
+   |
+29 |     fn visible(actor: &Actor, payment: &Payment, order: &Order) -> Access {
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

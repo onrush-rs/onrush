@@ -1,0 +1,13 @@
+error: `destroy` is a built-in CRUD action name and would be shadowed by it; rename the action (e.g. `destroy_now`)
+  --> tests/ui/actions_crud_name.rs:21:8
+   |
+21 |     fn destroy(&self) -> Result<Changeset<Self>> {
+   |        ^^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_crud_name.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

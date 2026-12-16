@@ -1,0 +1,5 @@
+error: #[derive(ArgSchema)] requires named fields — a unit struct has none to describe; hand-write `impl ArgSchema for YourType` (see onrush_mcp::schema)
+ --> tests/ui/arg_schema_unit_struct.rs:5:8
+  |
+5 | struct Empty;
+  |        ^^^^^

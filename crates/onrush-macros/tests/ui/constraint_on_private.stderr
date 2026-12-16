@@ -1,0 +1,11 @@
+error: #[rush(required)] on a #[rush(private)] field validates nothing: validations run over the mass-assignable inputs, and `private` removes this field from that surface — enforce the rule where the value is set (before `Changeset::put`/`create_with`), or drop `private` to accept the field as validated client input
+  --> tests/ui/constraint_on_private.rs:12:21
+   |
+12 |     #[rush(private, required, min_length = 8)]
+   |                     ^^^^^^^^
+
+error: #[rush(min_length)] on a #[rush(private)] field validates nothing: validations run over the mass-assignable inputs, and `private` removes this field from that surface — enforce the rule where the value is set (before `Changeset::put`/`create_with`), or drop `private` to accept the field as validated client input
+  --> tests/ui/constraint_on_private.rs:12:31
+   |
+12 |     #[rush(private, required, min_length = 8)]
+   |                               ^^^^^^^^^^

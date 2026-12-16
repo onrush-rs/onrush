@@ -1,0 +1,8 @@
+error[E0308]: mismatched types
+  --> tests/ui/actions_available_wrong_fn.rs:26:26
+   |
+24 | #[actions]
+   | ---------- expected `bool` because of return type
+25 | impl Post {
+26 |     #[action(available = Self::wrong)]
+   |                          ^^^^^^^^^^^ expected `bool`, found `i64`

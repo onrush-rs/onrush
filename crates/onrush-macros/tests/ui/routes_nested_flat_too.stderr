@@ -1,0 +1,5 @@
+error: routes!: `CommentsController` is also declared nested inside a parent's `{ }` block; a nested controller reads its parent with `conn.parent()`, so a flat mount would bypass the parent check (and fail on every request). Mount it in one place only, or give the flat route its own controller
+  --> tests/ui/routes_nested_flat_too.rs:23:30
+   |
+23 |     resources "/comments" => CommentsController;
+   |                              ^^^^^^^^^^^^^^^^^^

@@ -1,0 +1,14 @@
+error[E0599]: no associated item named `TITEL` found for struct `Post` in the current scope
+  --> tests/ui/actions_unknown_arg.rs:21:25
+   |
+ 8 | struct Post {
+   | ----------- associated item `TITEL` not found for this struct
+...
+21 |     #[action(args(Post::TITEL))]
+   |                         ^^^^^ associated item not found in `Post`
+   |
+help: there is an associated constant `TITLE` with a similar name
+   |
+21 -     #[action(args(Post::TITEL))]
+21 +     #[action(args(Post::TITLE))]
+   |

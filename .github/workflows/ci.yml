@@ -1,0 +1,1464 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Superseded PR runs are cancelled; main pushes retain recorded results.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # sccache cannot cache incremental compilation, and fresh runners gain nothing from it.
+  CARGO_INCREMENTAL: 0
+  # A cache outage must never fail a build: sccache then just compiles.
+  SCCACHE_IGNORE_SERVER_IO_ERROR: "1"
+  # Line tables keep file:line in backtraces at a fraction of full debuginfo's size and link time.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_PROFILE_TEST_DEBUG: line-tables-only
+
+jobs:
+  # A push to main whose tree already passed CI as a pull request (the branch was up to date with
+  # main when it merged) runs only `warm` below. Every other push and every pull request runs the
+  # full set. A direct push to main (no pull request) is always a full run.
+  gate:
+    name: gate (full run or already tested)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      full: ${{ steps.decide.outputs.full }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          full=true
+          if [ "$EVENT" = push ] && second=$(git rev-parse -q --verify HEAD^2); then
+            if [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse "$second^{tree}")" ]; then
+              passed=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$second&event=pull_request&status=success" -q .total_count)
+              if [ "${passed:-0}" -gt 0 ]; then
+                full=false
+                echo "The tree of $second passed CI as a pull request; this push only warms the cache."
+              fi
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+
+  # Warm the workspace and dev-dependencies after a tested merge. sccache cannot
+  # reuse the final link of hundreds of separate integration-test executables.
+  warm:
+    name: warm the compile cache
+    needs: gate
+    if: needs.gate.outputs.full != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Compile workspace libraries and binaries with test dependencies
+        run: cargo test --locked --workspace --lib --bins --no-run
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  # The former single `fmt · clippy · test` job (28–44 min) runs as parallel jobs below. All of
+  # them share one compile cache (sccache on the GitHub Actions cache, written by every run, so a
+  # PR reads what main and its own earlier runs compiled), so the wall time is the slowest job's.
+  lint:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: fmt · clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # This action commit installs 1.95.0, matching rust-toolchain.toml.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      # Changelog entries are fragments in changelog.d/ (see changelog.d/README.md), folded into
+      # CHANGELOG.md at release time, so concurrent PRs stop conflicting on the same lines.
+      - name: Changelog fragments and CI script tests
+        run: |
+          python3 scripts/changelog.py check
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: Clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # The optional OpenTelemetry integration is off by default; make sure the
+      # feature-gated code still compiles and lints so it doesn't bitrot.
+      - name: Clippy (otel feature)
+        run: cargo clippy -p onrush-core -p onrush-web -p onrush --features onrush/otel --all-targets -- -D warnings
+
+      # Every extension crate is an optional dependency + feature of the umbrella
+      # (`onrush = { …, features = ["auth", …] }` is how apps opt in), so the
+      # re-exports and the sub-feature forwards only ever compile here. Both ends
+      # matter: check every extension, then the bare build without their dependencies.
+      - name: Verify and link DuckDB
+        run: python3 scripts/ci_duckdb.py
+      - name: Clippy (onrush umbrella, all extensions + none)
+        run: |
+          cargo clippy -p onrush --features "$ONRUSH_FEATURES" --all-targets -- -D warnings
+          cargo clippy -p onrush --all-targets -- -D warnings
+          # The tests name extension features through a self dev-dependency, so --all-targets
+          # above no longer builds the bare library; --lib does.
+          cargo clippy -p onrush --lib -- -D warnings
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  test:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: workspace tests (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [orm, web, api, rest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Standard hosted runners document 14 GB storage; a full test build does not fit
+      # (on 2026-10-10 the final `cargo doc` link died with SIGBUS, disk full). Drop
+      # preinstalled SDKs this job never uses first.
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      # This action commit installs 1.95.0, matching rust-toolchain.toml.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install nextest
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-nextest
+
+      # Select targets before linking. All four groups still resolve the whole
+      # workspace. The two scratch builds run in compile-tests below.
+      - name: Tests
+        run: python3 scripts/workspace_tests.py ${{ matrix.group }}
+
+      # nextest does not run doctests. They run in the `doctests` job.
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  # The two tests that compile whole crates in a scratch project: the trybuild UI
+  # diagnostics and the bare `onrush`-only crate. They need most of a runner to themselves.
+  compile-tests:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: compile tests (trybuild UI, no_prelude)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Standard hosted runners document 14 GB storage; a full test build does not fit
+      # (on 2026-10-10 the final `cargo doc` link died with SIGBUS, disk full). Drop
+      # preinstalled SDKs this job never uses first.
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      # This action commit installs 1.95.0, matching rust-toolchain.toml.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install nextest
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-nextest
+
+      - name: Tests
+        run: cargo nextest run --locked -p onrush-macros -p onrush --profile ci --test compile_fail --test no_prelude
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  # The book tests need every feature. Run them alongside the other
+  # doctests, which share their default-feature build.
+  doctests:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: doctests (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [libraries, book]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Standard hosted runners document 14 GB storage; a full test build does not fit
+      # (on 2026-10-10 the final `cargo doc` link died with SIGBUS, disk full). Drop
+      # preinstalled SDKs this job never uses first.
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      # This action commit installs 1.95.0, matching rust-toolchain.toml.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # The guide crates and the `onrush` book chapters run theirs in the next steps.
+      - name: Doctests
+        if: matrix.group == 'libraries'
+        run: cargo test --doc --workspace --exclude onrush --exclude onrush-core --exclude onrush-web --exclude onrush-view --exclude onrush-orm
+
+      - name: Doctested guides (onrush-core, onrush-web, onrush-view, onrush-orm)
+        if: matrix.group == 'libraries'
+        run: cargo test --doc -p onrush-core -p onrush-web -p onrush-view -p onrush-orm
+      - name: Verify and link DuckDB
+        if: matrix.group == 'book'
+        run: python3 scripts/ci_duckdb.py
+      - name: Doctested book chapters (onrush, all extensions)
+        if: matrix.group == 'book'
+        run: |
+          cargo test --doc -p onrush --features "$ONRUSH_FEATURES"
+          cargo test --locked -p onrush --features "$ONRUSH_FEATURES" --lib analytics::
+          cargo test --locked -p onrush --features "$ONRUSH_FEATURES" --lib scheduled::
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  # Off-by-default features each get their own lint + test lane, grouped by crate family so the
+  # matrix stays small; every lane reads the shared compile cache.
+  features:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: feature lanes (${{ matrix.lane }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The optional SMTP transport (onrush-mailer's `smtp` feature, pulls in lettre) and MJML
+          # mail templates (`templates`, pulls in mrml — including the #168 truncation-guard tests).
+          - lane: mailer
+            run: |
+              cargo clippy -p onrush-mailer --features smtp --all-targets -- -D warnings
+              cargo test -p onrush-mailer --features smtp
+              cargo clippy -p onrush-mailer --features templates --all-targets -- -D warnings
+              cargo test -p onrush-mailer --features templates
+          # The jobs_stats MCP tool (onrush-introspect's `jobs` feature) and the in-page dev agent
+          # (`agent`): the guards that keep a dev-only, file-writing endpoint out of production, and
+          # the end-to-end turn against a fake `claude` binary the test puts on PATH. Claude Code is
+          # deliberately NOT installed on the runner — the suite must pass without it, since that is
+          # also every contributor's first run.
+          - lane: introspect
+            run: |
+              cargo clippy -p onrush-introspect --features jobs,alert-history --all-targets -- -D warnings
+              cargo test -p onrush-introspect --features jobs,alert-history
+              cargo clippy -p onrush-introspect --features agent --all-targets -- -D warnings
+              cargo test -p onrush-introspect --features agent
+              cargo clippy --locked -p onrush-web --features alert-webhook,alert-history --lib --tests -- -D warnings
+              cargo test --locked -p onrush-web --features alert-webhook,alert-history --lib alerts::
+          # Client ID Metadata Documents (onrush-mcp's `oauth-cimd`, pulls in reqwest — including
+          # HttpsResolver's SSRF hardening) and external OAuth (the real JWKS refresh, retirement,
+          # timeout and recovery paths). Then the MCP bridge (onrush-webmcp's `mcp` feature, `impl
+          # From<&onrush_mcp::tool::ToolDef> for WebMcpTool`): `cargo test --workspace` never
+          # compiles `mcp_bridge.rs`, and `cargo clippy -p onrush --features "$ONRUSH_FEATURES"` builds
+          # onrush-webmcp as a library dependency only, so this is the only lane that runs it.
+          - lane: mcp
+            run: |
+              cargo clippy -p onrush-mcp --features oauth-cimd,oauth-external --all-targets --locked -- -D warnings
+              cargo test -p onrush-mcp --features oauth-cimd,oauth-external --all-targets --locked
+              cargo clippy -p onrush-webmcp --features mcp --all-targets -- -D warnings
+              cargo test -p onrush-webmcp --features mcp
+          # WebAuthn passkeys (onrush-auth's `passkeys`, pulls in webauthn-rs): all of `passkey.rs`,
+          # including the ceremony-state claim, the sign-count clone check, and
+          # `remove_unless_last_factor`'s own concurrency regression test. `cargo test --workspace`
+          # never reaches that file; this is the only lane that does (the umbrella's end-to-end uuid
+          # app has a passkey step behind its `auth-passkeys` feature, which only this lane turns
+          # on). Since 0.27 the removal locks the user row (`TxRepo::lock_row`); its race tests
+          # run here on file-backed SQLite and in the `postgres` job on real PostgreSQL.
+          # Social login (`oauth`, pulls in reqwest): oauth.rs, including the CallbackError and
+          # complete_callback_params tests; `-p onrush --features "$ONRUSH_FEATURES"` in `lint` only runs clippy.
+          - lane: auth
+            run: |
+              cargo clippy -p onrush-auth --features passkeys --all-targets -- -D warnings
+              cargo test -p onrush-auth --features passkeys
+              cargo test -p onrush --features auth-passkeys --test uuid_app
+              cargo clippy -p onrush-auth --features oauth --all-targets -- -D warnings
+              cargo test -p onrush-auth --features oauth
+          # The workspace runs icu_derived without ICU. Also exercise locale-aware
+          # inputs, action forms and admin pages with ICU enabled.
+          - lane: i18n
+            run: |
+              cargo clippy -p onrush-i18n --features error-pages --all-targets -- -D warnings
+              cargo test -p onrush-i18n --features error-pages
+              cargo test --locked -p onrush --features admin,locales,asset-digest --test icu_derived --test i18n_plural_args --test locales --test asset_digest
+          # The Postgres driver is opt-in; compile the blog example against it (no database
+          # needed) so the `postgres` feature path doesn't bitrot. Real Postgres *execution*
+          # coverage lives in the dedicated `postgres` job below.
+          - lane: blog-postgres
+            run: |
+              cargo build -p blog --features postgres
+              for example in purchasing monitor publishing; do
+                cargo run --locked -p blog --features postgres --example "$example"
+              done
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # As in `test`: the auth lane links the umbrella's end-to-end app on a 14 GB disk.
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      # This action commit installs 1.95.0, matching rust-toolchain.toml.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+        with:
+          components: clippy
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Clippy + test (${{ matrix.lane }})
+        run: ${{ matrix.run }}
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  docs:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: rustdoc · book
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # This action commit installs 1.95.0, matching rust-toolchain.toml.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # Keep rustdoc building across the workspace, with no warning (a broken intra-doc link
+      # is a warning). Include every extension with the same linked engine as the book.
+      - name: Verify and link DuckDB
+        run: python3 scripts/ci_duckdb.py
+      - name: Docs
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --workspace --features "$WORKSPACE_FEATURES" --no-deps
+
+      # A link to an item that a feature gates breaks the default build. The step above
+      # cannot see that, because it enables every feature.
+      - name: Docs (default features)
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --workspace --no-deps
+
+      # The mdbook is the other reader of the guides embedded via
+      # `#![doc = include_str!("../docs/*.md")]` — `docs/src/*.md` for a converted
+      # chapter is just an `{{#include ../../crates/<crate>/docs/<chapter>.md}}`
+      # stub (see AGENTS.md's "Documentation" section). Nothing above this step
+      # notices if that include path breaks; `mdbook build` is what does.
+      - name: Install mdbook
+        uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
+        with:
+          mdbook-version: "0.4.40"
+
+      - name: Book builds (mdbook)
+        run: mdbook build docs
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  # Compile-time budget (roadmap A10): an A/B of examples/bench-resources (23 Resource models,
+  # a 221-route `routes!` table). scripts/compile-budget.sh builds it clean at the base revision
+  # and at HEAD, one after the other on THIS runner with identical flags (no rustc wrapper,
+  # CARGO_INCREMENTAL=0), and compares CPU time; above 1.15x it emits a `::warning::` annotation
+  # and a table in the step summary. No committed baseline, so the runner's speed cancels out
+  # of the ratio. NON-BLOCKING on purpose (continue-on-error, and the script exits 0 on a
+  # regression): a warning here is a prompt to look, not a merge gate. No sccache: a cache hit
+  # would make the measured compile a no-op. Like every job in this file it declares
+  # `runs-on: ubuntu-24.04`; the comparison does not depend on what machine serves that label.
+  compile-budget:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: compile-time budget (non-blocking)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      # Same dev-profile settings the other jobs use (the script pins them as well).
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      # A pull request is checked out as a merge commit whose first parent is the base tip;
+      # a push to main compares against the commit it replaced.
+      BUDGET_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # The base revision must be reachable.
+          fetch-depth: 0
+
+      # This action commit installs 1.95.0, matching rust-toolchain.toml.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Compare HEAD with the base revision (warns past 1.15x)
+        run: scripts/compile-budget.sh
+
+  # Compile and test what the generators actually emit — the exact sequence a new
+  # user runs, with the pinned git deps redirected at this checkout. This is the
+  # job that would have caught the v0.1.0 tag-skew: a generator emitting calls
+  # the pinned framework doesn't have fails right here. The default scaffold has uuid
+  # keys on SQLite: the generated CRUD tests over uuid paths, the auth flows (login,
+  # reset, MFA, passkeys) with a uuid user, the JSON API and the job. Its wiring and
+  # repointing live in scripts/ so the lane can be run by hand exactly as CI runs it.
+  scaffold-smoke:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      # Debuginfo is most of a debug target's size and these jobs never debug.
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    name: scaffold smoke (rush new · every generator · cargo test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Free runner disk space
+        # The scaffolded app, its passkeys build and the CLI share one target dir; with the
+        # 0.18 feature set that no longer fits the runner's free space. Drop preinstalled
+        # toolchains these jobs never use (about 25 GB).
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Report available disk
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build the CLI
+        run: cargo build -p onrush-cli
+
+      - name: Measure and test a fresh invoice editor
+        run: python3 scripts/bench-invoice.py target/debug/rush
+
+      - name: Test publishing, monitoring and booking workflows on fresh SQLite apps
+        run: python3 scripts/try-apps.py
+
+      - name: Test the generated lending app in production mode
+        run: python3 scripts/smoke-lending.py
+
+      - name: Scaffold an app
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/target/debug/rush" new smoke
+
+      # The scaffold records the key type; the generators below take no flag and must
+      # follow it. (The comment in the manifest says what writes it.)
+      - name: The scaffold records the uuid key type
+        working-directory: ${{ runner.temp }}/smoke
+        run: grep -A1 '^\[package.metadata.onrush\]' Cargo.toml | grep -qx 'id = "uuid"'
+
+      # `post:references` points at a uuid Post (the FK must come out as a Uuid, read
+      # from src/resources/post.rs); `user:references{actor}` at the generated uuid User
+      # (so `gen auth` runs before it); `cover:attachment` is the attachment codegen
+      # path (model marker, dedicated upload route, purge-on-destroy, the show page's
+      # upload form) — nothing else in CI exercises a real `#[rush(attachment)]` field
+      # end to end; `--nested` a child served under its parent (derived pages with
+      # `#[rush(parent)]`), once under a parent nothing hides (`Reply` under `Post`) and once
+      # under an owner-scoped one (`Memo` under `Note`), so the generated hidden-parent test
+      # runs both of its branches;
+      # `--json` the JSON API; passkeys come with `gen auth`; `gen job` the job;
+      # `gen mcp`, `gen live`, `gen mailer` and `gen tailwind` the rest. Each generator
+      # applies its own wiring at the scaffold's `// rush:…` anchors (X4): nothing below
+      # patches src/lib.rs or src/main.rs for it.
+      - name: Generate resources, auth, a job and the rest
+        run: |
+          rush="$GITHUB_WORKSPACE/target/debug/rush"
+          gen() { python3 "$GITHUB_WORKSPACE/scripts/smoke-generate.py" "$rush" "$@"; }
+          gen resource Post title:string body:text published:bool cover:attachment
+          # A flat `references` field is a writable key: derived pages, no controller (`Post` has
+          # no `#[rush(label)]`, so the generator prints the hint instead of a select).
+          gen resource Comment body:text post:references
+          gen resource Reply body:text post:references --nested
+          # A nested child with no form fields: its generated round trip has nothing to update.
+          gen resource Like post:references --nested
+          gen auth
+          gen resource OrderDraft --draft
+          gen resource AuditEntry --model-only post:references 'staff_id:int?{readonly}'
+          gen resource Reading label:string 'score:int?{min=0}'
+          gen form PeriodForm month:month 'scores:int[]'
+          gen form Invoice --editor
+          gen resource Note title:string 'user:references{actor}' cover:attachment
+          gen resource Memo body:text note:references --nested
+          gen form Note --editor --lines Memo
+          gen resource Article --json title:string body:text post:references
+          # `numeric` is the exact `Decimal` type: bounds as exact text, `Option<Decimal>` for the
+          # optional one. Its generated tests run on SQLite here and on PostgreSQL in the i64 lane.
+          gen resource Product name:string 'price:numeric{required,min=0.01,max=999.99}' 'discount:numeric{min=0}'
+          gen resource Quote --json name:string 'price:numeric{required,min=0.01}'
+          gen job SyncAccount
+          gen job SendDigest
+          gen mcp smoke
+          gen live Ticker
+          gen mailer UserMailer
+          gen tailwind
+          # Derived pages (C2): the default writes no controller or template. `Topic` is
+          # derived; `Label --eject` also writes its templates; `Page --controller` is the
+          # older shape; `Section --nested` sits under the derived `Topic` (derived under
+          # derived), `Aside --nested --controller` is the older nested controller under it;
+          # `Ticket` is a
+          # derived, owner-scoped resource (it registers its owners through `gen auth`);
+          # `eject Topic --pages` takes a derived resource's pages in a second step, and
+          # `eject Label --pages` finds its templates already there.
+          gen resource Topic title:string body:text published:bool
+          gen resource Label name:string --eject
+          gen resource Page title:string --controller
+          gen resource Section body:text topic:references --nested
+          gen resource Aside body:text topic:references --nested --controller
+          gen resource Tap post:references --nested --controller
+          gen resource Ticket title:string 'owner_id:uuid{actor}'
+          gen eject Topic --pages
+          gen eject Label --pages
+        working-directory: ${{ runner.temp }}/smoke
+
+      # The generators wired the app themselves: every `gen` above was dry-run first (the
+      # report had no missing anchor and matched the files the real run changed), and the
+      # wiring is in the files now, exactly once: `gen resource Comment` also declared its
+      # parent route, `gen resource Note` found the storage `Post` had added, and the two
+      # jobs share one runner. `gen auth` refuses a re-run outright, so it is not repeated.
+      - name: The generators wired the app themselves
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          for anchor in routes schema manage live browser router functions; do
+            grep -q "// rush:$anchor\$" src/lib.rs
+          done
+          grep -q '// rush:services$' src/main.rs
+          for needle in 'resources "/posts" =>' 'resources "/comments" =>' 'resources "/notes" =>' \
+                        'post "/posts/{id}/cover" =>' 'post "/notes/{id}/cover" =>' 'declare "/register"' \
+                        '.resource::<crate::resources::article::Article>' 'jobs::sync_schema(' \
+                        '.resource::<crate::resources::quote::Quote>' 'resources "/products" =>' \
+                        'mcp::routes()' 'live.register::<crate::live::ticker::Ticker>' \
+                        'stylesheet_href(' 'SessionRevocationVerifier::<' \
+                        'resources "/topics" => derived crate::resources::topic::Topic with crate::controllers::topic_pages::TopicPages' \
+                        'resources "/labels" => derived crate::resources::label::Label with crate::controllers::label_pages::LabelPages' \
+                        'resources "/pages" => crate::controllers::page_controller::PagesController' \
+                        'resources "/replies" => derived crate::resources::reply::Reply;' \
+                        'resources "/memos" => derived crate::resources::memo::Memo;' \
+                        'resources "/sections" => derived crate::resources::section::Section;' \
+                        'resources "/asides" => crate::controllers::aside_controller::AsidesController;' \
+                        'resources "/tickets" => derived crate::resources::ticket::Ticket;'; do
+            test "$(grep -c -F "$needle" src/lib.rs)" = 1 || { echo "src/lib.rs lacks exactly one: $needle" >&2; exit 1; }
+          done
+          test "$(grep -c 'manage::<SharedStorage>' src/lib.rs)" = 1
+          test "$(grep -c 'JobRunner::new(' src/lib.rs)" = 1
+          # Derived resources (nested ones too) have no controller; ejected ones have their
+          # templates; the `--controller` ones have both; Topic's pages file is registered.
+          for f in src/controllers/topic_controller.rs src/controllers/label_controller.rs \
+                   src/controllers/ticket_controller.rs templates/tickets_index.html \
+                   src/controllers/section_controller.rs templates/sections_index.html \
+                   src/controllers/reply_controller.rs templates/replies_index.html \
+                   src/controllers/memo_controller.rs templates/memos_index.html \
+                   src/controllers/comment_controller.rs templates/comments_index.html; do
+            test ! -e "$f" || { echo "$f should not exist for a derived resource" >&2; exit 1; }
+          done
+          for f in templates/topics_index.html templates/topics_show.html templates/topics_form.html src/controllers/topic_pages.rs \
+                   templates/labels_index.html src/controllers/label_pages.rs \
+                   src/controllers/page_controller.rs templates/pages_index.html \
+                   src/controllers/aside_controller.rs templates/asides_index.html; do
+            test -e "$f" || { echo "$f is missing" >&2; exit 1; }
+          done
+          grep -q 'pub mod topic_pages;' src/controllers/mod.rs
+          grep -q '#\[rush(parent)\]' src/resources/section.rs
+          grep -q '#\[rush(parent)\]' src/resources/reply.rs
+          grep -q '#\[rush(parent)\]' src/resources/memo.rs
+          if grep -q '#\[rush(parent)\]' src/resources/aside.rs; then exit 1; fi
+          # One list of jobs: `job_runner` in src/lib.rs; `main` only calls it.
+          test "$(grep -c 'pub fn job_runner(' src/lib.rs)" = 1
+          grep -q 'register::<crate::jobs::sync_account::SyncAccount>' src/lib.rs
+          grep -q 'register::<crate::jobs::send_digest::SendDigest>' src/lib.rs
+          grep -q 'smoke::job_runner(&app)' src/main.rs
+          if grep -q 'JobRunner' src/main.rs; then exit 1; fi
+          # A second run is refused outright (nothing is overwritten), dry or not.
+          if "$GITHUB_WORKSPACE/target/debug/rush" gen resource Post title:string --dry-run 2>/dev/null; then exit 1; fi
+          # `eject css` refuses a Tailwind app: the Tailwind build owns static/app.css.
+          if "$GITHUB_WORKSPACE/target/debug/rush" eject css 2>/dev/null; then exit 1; fi
+          test ! -e static/app.css
+
+      # `cargo fmt --check` right after generating: every Rust file that `rush new` and the
+      # generators wrote is rustfmt-clean. (`rush` formats a new file with rustfmt.)
+      - name: The generated app is rustfmt-clean
+        working-directory: ${{ runner.temp }}/smoke
+        run: cargo fmt --check
+
+      - name: The generated keys and foreign keys are uuids
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          grep -q 'pub id: Uuid,' src/resources/post.rs
+          grep -q 'pub id: Uuid,' src/resources/audit_entry.rs
+          grep -q 'pub post_id: Uuid,' src/resources/audit_entry.rs
+          grep -q 'pub staff_id: Option<i64>,' src/resources/audit_entry.rs
+          grep -q 'pub post_id: Uuid,' src/resources/comment.rs
+          grep -q 'pub post_id: Uuid,' src/resources/reply.rs
+          grep -q 'pub note_id: Uuid,' src/resources/memo.rs
+          grep -q 'pub user_id: Uuid,' src/resources/note.rs
+          grep -q 'pub post_id: Uuid,' src/resources/article.rs
+          grep -q 'pub id: Uuid,' src/resources/user.rs
+          grep -q 'pub subject_id: onrush::uuid::Uuid,' src/jobs/sync_account.rs
+          grep -q 'pub subject_id: onrush::uuid::Uuid,' src/jobs/send_digest.rs
+          if grep -rn 'pub id: i64\|pub user_id: i64\|pub post_id: i64' src/resources; then
+            echo "an i64 key leaked into the uuid app" >&2
+            exit 1
+          fi
+
+      # i64 keys run on SQLite since toasty 0.12 (onrush 0.18 to 0.23 refused them there,
+      # toasty#1200): in this SQLite app `--id i64` must succeed. A dry run writes nothing.
+      - name: --id i64 is accepted in a SQLite app
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          rush="$GITHUB_WORKSPACE/target/debug/rush"
+          before="$(find src tests templates -type f | sort | xargs sha256sum)"
+          "$rush" gen resource Thing --id i64 --dry-run > dry.json
+          grep -q 'src/resources/thing.rs' dry.json
+          after="$(find src tests templates -type f | sort | xargs sha256sum)"
+          test "$before" = "$after"
+          rm dry.json
+
+      # What no generator does for the owner (see the script): the optional passkeys
+      # `Webauthn` setup. (`gen resource Note` registers its own owner now.) Then
+      # the actor-isolation fixture; the pinned git deps point at this checkout and the
+      # app starts from the workspace lockfile, so it resolves the same crate versions the
+      # workspace is tested with.
+      - name: Apply the hand edit
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/smoke-wire.py"
+          cp "$GITHUB_WORKSPACE/scripts/fixtures/actor_isolation_uuid.rs" tests/actor_isolation.rs
+
+      - name: Point the pinned git deps at this checkout
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/smoke-repoint.py" auth mailer json jobs mcp
+          cp "$GITHUB_WORKSPACE/Cargo.lock" Cargo.lock
+
+      - name: Test the scaffolded app
+        run: cargo test
+        working-directory: ${{ runner.temp }}/smoke
+
+      - name: Route listing works (cargo run -- routes)
+        run: cargo run -- routes
+        working-directory: ${{ runner.temp }}/smoke
+
+      # Catches exactly the class of drift `routes` alone can't see: a generated
+      # template linking to a path nothing has `declare`d (`routes` never reads
+      # templates/**). Every static link the scaffold + `gen resource` + `gen auth`
+      # generate (including the `passkeys`-feature-gated ones, declared unconditionally
+      # by the wiring since `declare` doesn't require the feature that wires them) must
+      # resolve against the declared-route table for this to pass.
+      - name: Templates link only to known routes (cargo run -- routes --check-templates)
+        run: cargo run -- routes --check-templates
+        working-directory: ${{ runner.temp }}/smoke
+
+      # The `passkeys` cargo feature (off by default — the steps above already proved
+      # the app builds and passes WITHOUT it). With the feature on, `rush gen auth`'s
+      # printed OPTIONAL wiring must compile and pass too: the uuid passkey table, its
+      # `Path<Uuid>` routes and the last-factor guard. WEBAUTHN_RP_ID/WEBAUTHN_RP_ORIGIN
+      # are the two env vars `build_app` demands once the feature is on.
+      - name: Build and test with the passkeys feature enabled
+        env:
+          WEBAUTHN_RP_ID: localhost
+          WEBAUTHN_RP_ORIGIN: http://localhost:4321
+        run: |
+          cargo build --features passkeys
+          cargo clippy --all-targets --features passkeys -- -D warnings
+          cargo test --features passkeys
+        working-directory: ${{ runner.temp }}/smoke
+
+      # `rush eject auth --controller` writes the handlers of the auth router into the app as
+      # plain code and swaps the mount. The generated auth tests (the same flows, limiters and
+      # token checks as above) must pass against the ejected handlers, and the file must be
+      # rustfmt- and clippy-clean in an app. `smoke-eject-auth.py` aims the tests' hand-built
+      # routers at it.
+      # The dry run, the report match and the unwired-anchor check are `smoke-generate.py`'s.
+      - name: Eject the auth handlers and re-run the auth tests
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/smoke-generate.py" "$GITHUB_WORKSPACE/target/debug/rush" eject auth --controller
+          python3 "$GITHUB_WORKSPACE/scripts/smoke-eject-auth.py"
+          grep -q 'crate::controllers::user_auth::UserAuth::routes()' src/lib.rs
+          if grep -q 'onrush::auth::routes::<' src/lib.rs; then exit 1; fi
+          rustfmt --edition 2024 --emit stdout < src/controllers/user_auth.rs | diff -u src/controllers/user_auth.rs -
+          cargo clippy --all-targets -- -D warnings
+          cargo test --test user_auth
+          cargo run -- routes --check-templates
+        working-directory: ${{ runner.temp }}/smoke
+
+  # The same journey for a PostgreSQL app with i64 keys (`rush new --id i64 --database postgres`):
+  # `--database postgres` scaffolds `database = "postgres"`, and the generated tests boot on a
+  # fresh database per test (tests/common/mod.rs) on the service container below. (`--id i64`
+  # alone scaffolds a SQLite app since toasty 0.12 fixed toasty#1200.)
+  # Same generators, same shared wiring and repointing scripts as the default lane.
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  scaffold-smoke-i64-postgres:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      # Debuginfo is most of a debug target's size and these jobs never debug.
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    name: scaffold smoke, i64 keys on PostgreSQL (rush new --id i64 · every generator · cargo test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: onrush
+          POSTGRES_DB: onrush_test
+        ports:
+          # Allocate an isolated ephemeral port for this job.
+          - 5432/tcp
+        # Don't race the server's startup: wait until it answers.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Free runner disk space
+        # The scaffolded app, its passkeys build and the CLI share one target dir; with the
+        # 0.18 feature set that no longer fits the runner's free space. Drop preinstalled
+        # toolchains these jobs never use (about 25 GB).
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Report available disk
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build the CLI
+        run: cargo build -p onrush-cli
+
+      - name: Scaffold an i64 PostgreSQL app
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/target/debug/rush" new smoke-i64 --id i64 --database postgres
+
+      - name: The scaffold records the i64 key type and the PostgreSQL database
+        working-directory: ${{ runner.temp }}/smoke-i64
+        run: |
+          grep -A2 '^\[package.metadata.onrush\]' Cargo.toml | grep -qx 'id = "i64"'
+          grep -A2 '^\[package.metadata.onrush\]' Cargo.toml | grep -qx 'database = "postgres"'
+          grep -q '^DATABASE_URL=postgres://' .env.example
+          test -f tests/common/mod.rs
+
+      # Same journey as the uuid lane: each generator is dry-run first (no missing anchor, the
+      # report equals the files the real run changes: tests/common/mod.rs and the manifest
+      # included) and then applies its own wiring.
+      - name: Generate resources, auth, a job and the rest
+        run: |
+          rush="$GITHUB_WORKSPACE/target/debug/rush"
+          gen() { python3 "$GITHUB_WORKSPACE/scripts/smoke-generate.py" "$rush" "$@"; }
+          gen resource Post title:string body:text published:bool cover:attachment
+          gen resource Comment body:text post:references
+          gen resource Reply body:text post:references --nested
+          # A nested child with no form fields: its generated round trip has nothing to update.
+          gen resource Like post:references --nested
+          gen auth
+          gen resource OrderDraft --draft
+          gen resource AuditEntry --model-only post:references 'staff_id:int?{readonly}'
+          gen form Invoice --editor
+          gen resource Note title:string 'user:references{actor}' cover:attachment
+          gen resource Memo body:text note:references --nested
+          # This controller sets a readonly FK. An editor needs a scoped parent.
+          if "$GITHUB_WORKSPACE/target/debug/rush" gen form Note --editor --lines Memo; then
+            exit 1
+          fi
+          test ! -f src/forms/note.rs
+          gen resource Article --json title:string body:text post:references
+          # `numeric` is the exact `Decimal` type: bounds as exact text, `Option<Decimal>` for the
+          # optional one. Its generated tests run on SQLite here and on PostgreSQL in the i64 lane.
+          gen resource Product name:string 'price:numeric{required,min=0.01,max=999.99}' 'discount:numeric{min=0}'
+          gen resource Quote --json name:string 'price:numeric{required,min=0.01}'
+          gen job SyncAccount
+          gen job SendDigest
+          gen mcp smoke
+          gen live Ticker
+          gen mailer UserMailer
+          gen tailwind
+          # `--id i64` keeps the pinned controller output for a plain resource
+          # too: the generator says so, and `eject` has nothing derived to copy.
+          gen resource Topic title:string
+          if "$rush" eject Topic --dry-run 2> eject-refusal.txt; then echo "eject succeeded for a controller resource" >&2; exit 1; fi
+          grep -q 'has a controller' eject-refusal.txt
+          rm eject-refusal.txt
+          test -e src/controllers/topic_controller.rs
+          grep -q 'resources "/topics" => crate::controllers::topic_controller::TopicsController;' src/lib.rs
+        working-directory: ${{ runner.temp }}/smoke-i64
+
+      - name: The generators wired the app themselves
+        working-directory: ${{ runner.temp }}/smoke-i64
+        run: |
+          for anchor in routes schema manage live browser router functions; do
+            grep -q "// rush:$anchor\$" src/lib.rs
+          done
+          grep -q '// rush:services$' src/main.rs
+          for needle in 'resources "/posts" =>' 'resources "/comments" =>' 'resources "/notes" =>' \
+                        'resources "/replies" =>' 'resources "/memos" =>' \
+                        'post "/posts/{id}/cover" =>' 'post "/notes/{id}/cover" =>' 'declare "/register"' \
+                        '.resource::<crate::resources::article::Article>' 'jobs::sync_schema(' \
+                        '.resource::<crate::resources::quote::Quote>' 'resources "/products" =>' \
+                        'mcp::routes()' 'live.register::<crate::live::ticker::Ticker>' \
+                        'stylesheet_href(' 'SessionRevocationVerifier::<'; do
+            test "$(grep -c -F "$needle" src/lib.rs)" = 1 || { echo "src/lib.rs lacks exactly one: $needle" >&2; exit 1; }
+          done
+          test "$(grep -c 'manage::<SharedStorage>' src/lib.rs)" = 1
+          test "$(grep -c 'JobRunner::new(' src/lib.rs)" = 1
+          # One list of jobs: `job_runner` in src/lib.rs; `main` only calls it.
+          test "$(grep -c 'pub fn job_runner(' src/lib.rs)" = 1
+          grep -q 'register::<crate::jobs::sync_account::SyncAccount>' src/lib.rs
+          grep -q 'register::<crate::jobs::send_digest::SendDigest>' src/lib.rs
+          grep -q 'smoke_i64::job_runner(&app)' src/main.rs
+          if grep -q 'JobRunner' src/main.rs; then exit 1; fi
+          if "$GITHUB_WORKSPACE/target/debug/rush" gen resource Post title:string --dry-run 2>/dev/null; then exit 1; fi
+
+      - name: The generated app is rustfmt-clean
+        working-directory: ${{ runner.temp }}/smoke-i64
+        run: cargo fmt --check
+
+      - name: The generated keys and foreign keys are i64
+        working-directory: ${{ runner.temp }}/smoke-i64
+        run: |
+          grep -q 'pub id: i64,' src/resources/post.rs
+          grep -q 'pub id: i64,' src/resources/audit_entry.rs
+          grep -q 'pub post_id: i64,' src/resources/audit_entry.rs
+          grep -q 'pub staff_id: Option<i64>,' src/resources/audit_entry.rs
+          grep -q 'pub post_id: i64,' src/resources/comment.rs
+          grep -q 'pub post_id: i64,' src/resources/reply.rs
+          grep -q 'pub note_id: i64,' src/resources/memo.rs
+          grep -q 'pub user_id: i64,' src/resources/note.rs
+          grep -q 'pub post_id: i64,' src/resources/article.rs
+          grep -q 'pub id: i64,' src/resources/user.rs
+          grep -q 'pub subject_id: i64,' src/jobs/sync_account.rs
+          grep -q 'pub subject_id: i64,' src/jobs/send_digest.rs
+          if grep -rn 'Uuid' src/resources; then
+            echo "a uuid key leaked into the i64 app" >&2
+            exit 1
+          fi
+
+      - name: Apply the hand edit
+        working-directory: ${{ runner.temp }}/smoke-i64
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/smoke-wire.py"
+          cp "$GITHUB_WORKSPACE/scripts/fixtures/actor_isolation_i64.rs" tests/actor_isolation.rs
+
+      - name: Point the pinned git deps at this checkout
+        working-directory: ${{ runner.temp }}/smoke-i64
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/smoke-repoint.py" auth mailer json jobs mcp
+          cp "$GITHUB_WORKSPACE/Cargo.lock" Cargo.lock
+
+      # Each test creates its own database on this server (tests/common/mod.rs).
+      - name: Test the scaffolded i64 app
+        env:
+          TEST_DATABASE_URL: postgres://postgres:onrush@localhost:${{ job.services.postgres.ports['5432'] }}/onrush_test
+        run: cargo test
+        working-directory: ${{ runner.temp }}/smoke-i64
+
+      - name: Route listing works (cargo run -- routes)
+        env:
+          DATABASE_URL: postgres://postgres:onrush@localhost:${{ job.services.postgres.ports['5432'] }}/onrush_test
+        run: cargo run -- routes
+        working-directory: ${{ runner.temp }}/smoke-i64
+
+      - name: Templates link only to known routes (cargo run -- routes --check-templates)
+        env:
+          DATABASE_URL: postgres://postgres:onrush@localhost:${{ job.services.postgres.ports['5432'] }}/onrush_test
+        run: cargo run -- routes --check-templates
+        working-directory: ${{ runner.temp }}/smoke-i64
+
+      - name: Build and test with the passkeys feature enabled
+        env:
+          WEBAUTHN_RP_ID: localhost
+          WEBAUTHN_RP_ORIGIN: http://localhost:4321
+          TEST_DATABASE_URL: postgres://postgres:onrush@localhost:${{ job.services.postgres.ports['5432'] }}/onrush_test
+        run: |
+          cargo build --features passkeys
+          cargo clippy --all-targets --features passkeys -- -D warnings
+          cargo test --features passkeys
+        working-directory: ${{ runner.temp }}/smoke-i64
+
+  # The ORM against a real PostgreSQL — executes the backend-specific paths the
+  # sqlite-only suites can't prove: map_toasty_err's Postgres unique-violation
+  # phrasing, the $N-placeholder SQL of aggregates/bulk writes, the
+  # information_schema catalog probe, and — the one correctness property that
+  # is backend-specific in the dangerous direction — `delete_unless_last`'s
+  # concurrent-removal guard, which a SQLite-only run cannot prove: PostgreSQL
+  # only row-locks what a statement matches, so the guard needs an explicit
+  # `SELECT … FOR UPDATE` that SQLite's single-writer lock made unnecessary to
+  # even notice was missing. Driven by crates/onrush-orm/tests/postgres.rs,
+  # which is opt-in via TEST_DATABASE_URL (so a local `cargo test` without a
+  # server skips it loudly instead of failing).
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  postgres:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    # Each group owns a database. Keep tests that reset shared tables sequential
+    # within each group. Both matrix results feed the required ci-ok check.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [data, apps]
+    name: test (PostgreSQL · ${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: onrush
+          POSTGRES_DB: onrush_test
+        ports:
+          # Allocate an isolated ephemeral port for this job.
+          - 5432/tcp
+        # Don't race the server's startup: wait until it answers.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: ORM, APIs, jobs and clock
+        if: matrix.group == 'data'
+        env:
+          TEST_DATABASE_URL: postgres://postgres:onrush@localhost:${{ job.services.postgres.ports['5432'] }}/onrush_test
+        run: |
+          : "${TEST_DATABASE_URL:?PostgreSQL URL is required}"
+          # Share feature resolution and compile dependencies once per pair.
+          cargo test --locked -p onrush-orm -p onrush-introspect --features onrush-orm/postgres \
+            --test postgres --test hook_race --test typed_actions --test policies --test policies_race --test uuid_rows_pg --test many_to_many --test nested_forms
+          cargo test --locked -p onrush-json -p onrush-mcp --features onrush-orm/postgres \
+            --test uuid_keys --test i64_key_sort --test actions --test collection_actions --test run_many \
+            --test decimal --test list_filters --test crud --test crud_list --test typed_actions
+          cargo test --locked -p onrush-web -p onrush-admin --features onrush-orm/postgres \
+            --test uuid_keys --test legacy_id_for --test attachments_race --test derived_nested_live_pg
+          cargo test -p onrush-jobs --features onrush-orm/postgres --test jobs --locked -- --ignored
+          # ADR 0010: the transactional outbox (`tx.enqueue`, `ctx.enqueue`, the unique savepoint).
+          cargo test -p onrush-jobs --features onrush-orm/postgres --test in_tx --locked postgres_in_tx
+          # ADR 0038: a report over "yesterday" with the clock of the app (stamps, soft delete, audit, bulk).
+          cargo test -p onrush-test --features postgres --test clock --locked
+
+      - name: Authentication, CLI and end-to-end apps
+        if: matrix.group == 'apps'
+        env:
+          TEST_DATABASE_URL: postgres://postgres:onrush@localhost:${{ job.services.postgres.ports['5432'] }}/onrush_test
+        run: |
+          : "${TEST_DATABASE_URL:?PostgreSQL URL is required}"
+          cargo test -p onrush-auth --features onrush-orm/postgres --test reset_atomic --test uuid_reset_atomic --test reset_action --test account_actions --locked -- --ignored
+          cargo test -p onrush-auth --features onrush-orm/postgres --test uuid_users --test legacy_tokens --locked
+          # The `db` commands refuse a pool of one on PostgreSQL: the built app binary
+          # (`blog db migrate`) and the standalone `rush db migrate` (ADR 0056).
+          cargo test -p blog --features postgres --test db_cli --locked
+          cargo test -p onrush-cli --bin rush --locked -- standalone_db_commands_read_the_pool_variables
+          # The whole onrush-auth lib suite on one database, serially (the tests share it and
+          # drop/recreate their tables): the uuid suites (TOTP / recovery codes, passkeys incl.
+          # the last-factor guard, OAuth link-by-email) and their i64 twins (TOTP + elevation,
+          # passkey ceremonies with the 8-byte user handle, API tokens, OAuth find-or-create,
+          # CurrentUser / SessionRevocationVerifier, a v0.17 cookie through an i64 User).
+          cargo test -p onrush-auth --features passkeys,oauth,onrush-orm/postgres --lib --locked -- --test-threads=1
+          # The library router end to end on PostgreSQL (ADR 0003 slices 3 to 5): the same tests as on
+          # SQLite, switched by TEST_DATABASE_URL. Each takes a global lock and recreates its tables, so
+          # one thread at a time. The passkey file needs the `passkeys` feature. `ejected_router` runs the
+          # router's flows against the handlers that `rush eject auth --controller` writes.
+          cargo test -p onrush-auth --features passkeys,onrush-orm/postgres --test router --test ejected_router --test router_mfa --test router_passkeys --locked -- --test-threads=1
+          # K12: the end-to-end uuid app (HTML, JSON, MCP, live, channels, tokens, MFA, OAuth) on PostgreSQL.
+          cargo test -p onrush --features postgres,auth-passkeys --test uuid_app --locked -- --ignored
+          # K12: the i64 canaries (an i64 User and Post keep working on PostgreSQL; SQLite runs them in the default suite).
+          cargo test -p onrush --features postgres --test i64_app_pg --locked -- --include-ignored
+
+  # Dependency hygiene: known security advisories (RUSTSEC), license
+  # compliance, and un-vetted registries/git sources. Policy lives in
+  # deny.toml at the repo root, including why each currently-`ignore`d
+  # advisory is there (no safe upgrade yet, or blocked on an upstream crate's
+  # own pinned range) — revisit those on the next red run here, not by
+  # widening the ignore list reflexively.
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  deny:
+    needs: gate
+    if: needs.gate.outputs.full == 'true'
+    name: cargo-deny (advisories · licenses · bans · sources)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: cargo-deny check
+        # Pinned below the floating `v2` tag: v2.1.0 (2026-07-13) bundled
+        # cargo-deny 0.20.2, whose CLI refactor broke this action's own
+        # hardcoded `--log-level warn` invocation ("unrecognized subcommand
+        # 'warn'"). v2.0.20 is the last release still on cargo-deny 0.19.x.
+        # Revisit once cargo-deny-action ships a fix for 0.20.x's new CLI.
+        uses: EmbarkStudios/cargo-deny-action@bb137d7af7e4fb67e5f82a49c4fce4fad40782fe # v2.0.20
+
+  # Advisory only: the workspace pins 1.95.0 (rust-toolchain.toml), so current
+  # stable is the early warning for the next pin bump — a red lane here must
+  # never block a merge, hence continue-on-error.
+  #
+  # It runs on pushes to `main`, not on pull requests. A full workspace build and
+  # test on a second toolchain was a quarter of the minutes each run spent, on a
+  # lane that by design cannot fail a merge. Every merge still gets the warning,
+  # so the early notice survives; only the duplicate per-pull-request copy stops.
+  # Move it back to every event if a toolchain break ever reaches `main` and the
+  # merge-time warning proves too late.
+  stable:
+    needs: gate
+    name: test (stable toolchain, advisory)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    if: needs.gate.outputs.full == 'true' && github.event_name == 'push'
+    continue-on-error: true
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+      # The pinned action installs stable and sets rustup's default; the
+      # repository toolchain file overrides that default without this variable.
+      RUSTUP_TOOLCHAIN: stable
+      # Exact diagnostic snapshots belong to the pinned compiler in the test
+      # job. Rolling stable may reword notes (Rust 1.98 changed E0599 wrapping).
+      # trybuild still requires every compile-fail case to fail compilation and
+      # every pass case to compile/run; only diagnostic text is refreshed here.
+      TRYBUILD: overwrite
+      # Debuginfo is most of a debug target's size and this job never debugs.
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Free runner disk space
+        # The whole workspace test build no longer fits the runner's free space
+        # ("No space left on device" linking onrush-test on main, ee02e5b). Drop
+        # preinstalled toolchains this job never uses, as the other heavy jobs do.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+
+      - name: Report available disk
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+      # The job's RUSTUP_TOOLCHAIN selects this installation for every Cargo call.
+      - name: Install Rust toolchain (stable)
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+
+      - name: Compile cache (sccache)
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: "v0.17.0"
+
+      # SCCACHE_IGNORE_SERVER_IO_ERROR covers cache errors during a compile, not a server that
+      # cannot start: when the GitHub Actions cache refuses reads (e.g. "Egress is over the
+      # account limit", a 503), every rustc call then fails. Probe once; on failure, compile
+      # without the wrapper for the rest of the job.
+      - name: Compile cache health check
+        run: |
+          if ! sccache --start-server; then
+            echo "::warning::sccache could not start; compiling without the cache"
+            echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
+            echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cargo registry cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          # Compiled output is sccache's job; this caches only the registry and git checkouts.
+          cache-targets: "false"
+          shared-key: registry
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Tests
+        run: cargo test --workspace
+
+      - name: Compile cache stats
+        if: always()
+        run: sccache --show-stats || true
+
+  # One check that sums up every required job, so branch protection (if it is turned on) needs a
+  # single stable name however the jobs above are split. `stable` is advisory and not included.
+  ci-ok:
+    name: ci ok
+    if: always()
+    needs: [gate, lint, test, compile-tests, doctests, features, docs, scaffold-smoke, scaffold-smoke-i64-postgres, postgres, deny]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every required job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          needs = json.loads(os.environ["NEEDS"])
+          # An already-tested push to main skips the full set on purpose (see `gate`).
+          tested = needs["gate"]["result"] == "success" and needs["gate"]["outputs"].get("full") == "false"
+          ok = {"success", "skipped"} if tested else {"success"}
+          bad = {name: job["result"] for name, job in needs.items() if job["result"] not in ok}
+          for name, result in sorted(bad.items()):
+              print(f"{name}: {result}")
+          sys.exit(1 if bad else 0)
+          EOF

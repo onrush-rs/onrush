@@ -1,0 +1,39 @@
+[package]
+name = "onrush-webmcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Server-side WebMCP for onrush: describe tools in Rust, validate them against the spec, and emit the browser bootstrap that registers them with document.modelContext."
+
+[dependencies]
+# HTML-attribute escaping for the declarative (`toolname`/`tooldescription`/
+# `toolparamdescription`) helpers reuses `onrush_view::escape_html` rather than a
+# second hand-rolled escaper living next to it — one escaping bug to find, not two.
+onrush-view = { workspace = true }
+
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Only for the `webmcp_headers` middleware's `axum::middleware::Next`/
+# `axum::extract::Request`/header types — this crate has no router or state of its
+# own, unlike `onrush-web`.
+axum = { workspace = true }
+thiserror = { workspace = true }
+
+# Behind the `mcp` feature only: `From<&onrush_mcp::ToolDef>` projects an MCP tool
+# descriptor into a `WebMcpTool` draft. Optional because a page that only ever
+# hand-writes `WebMcpTool`s (or bridges `page_local` tools) has no reason to pull
+# in the whole MCP framework.
+onrush-mcp = { workspace = true, optional = true }
+
+[features]
+mcp = ["dep:onrush-mcp"]
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+tower = { workspace = true }

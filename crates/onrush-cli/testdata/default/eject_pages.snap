@@ -1,0 +1,64 @@
+//! Page overrides for `BlogPost` — written by `rush eject --pages`.
+//!
+//! `resources "/…" => derived crate::resources::blog_post::BlogPost with …BlogPostPages;` mounts these.
+//! Every method defaults to the framework page of the same name (`crud::<page>`), so a page
+//! you do not write is the derived one. Uncomment a method to take that page over, and call
+//! `crud::<page>` inside it to extend the default instead of replacing it. The pages and the
+//! context their templates get are documented in `onrush::crud`.
+
+use onrush::prelude::*;
+// For `extend_context`: use onrush::web::crud::{Extras, PageCtx, PageKind};
+
+use crate::resources::blog_post::BlogPost;
+
+/// The page overrides of `BlogPost`; nothing is overridden yet.
+pub struct BlogPostPages;
+
+impl ResourcePages<BlogPost> for BlogPostPages {
+    // GET /base: the list.
+    // async fn index(conn: Conn) -> Result<Response> {
+    //     onrush::crud::index::<BlogPost>(conn).await
+    // }
+
+    // GET /base/new: the empty form.
+    // async fn new(conn: Conn) -> Result<Response> {
+    //     onrush::crud::new::<BlogPost>(conn).await
+    // }
+
+    // POST /base: create, or re-render the form with errors.
+    // async fn create(conn: Conn) -> Result<Response> {
+    //     onrush::crud::create::<BlogPost>(conn).await
+    // }
+
+    // GET /base/{id}: one record.
+    // async fn show(conn: Conn) -> Result<Response> {
+    //     onrush::crud::show::<BlogPost>(conn).await
+    // }
+
+    // GET /base/{id}/edit: the filled form.
+    // async fn edit(conn: Conn) -> Result<Response> {
+    //     onrush::crud::edit::<BlogPost>(conn).await
+    // }
+
+    // PUT or PATCH /base/{id}: update, or re-render with errors.
+    // async fn update(conn: Conn) -> Result<Response> {
+    //     onrush::crud::update::<BlogPost>(conn).await
+    // }
+
+    // DELETE /base/{id}.
+    // async fn destroy(conn: Conn) -> Result<Response> {
+    //     onrush::crud::destroy::<BlogPost>(conn).await
+    // }
+
+    // Add data to the context of every page (the first render and the re-render after a
+    // refused write). The keys of the page are fixed: a key that exists is a 500.
+    // async fn extend_context(conn: &Conn, page: PageCtx<'_>, extras: &mut Extras) -> Result<()> {
+    //     if page.kind() == PageKind::Show {
+    //         extras.insert("choices", vec!["a", "b"])?;
+    //     }
+    //     Ok(())
+    // }
+
+    // There is no method for an action (`POST /base/{id}/{action}`): the engine gates and runs it.
+    // Change how it looks with `extend_context` and the show template.
+}

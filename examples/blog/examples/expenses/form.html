@@ -1,0 +1,12 @@
+{% extends "onrush:layout" %}
+{% block content %}
+<form method="post" action="{{ path('/check') }}" hx-post="{{ path('/check') }}" hx-target="#total">
+  {{ csrf_field() }}
+  <div id="rows">{% include "row.html" %}</div>
+  <button type="button" hx-post="{{ path('/add') }}" hx-target="#rows" hx-swap="beforeend"
+          hx-sync="this:drop">{{ t("expense-add", "Add expense") }}</button>
+  <button>{{ t("expense-check", "Check total") }}</button>
+  <div id="errors" role="alert"></div>
+  <div id="total" role="status"></div>
+</form>
+{% endblock %}

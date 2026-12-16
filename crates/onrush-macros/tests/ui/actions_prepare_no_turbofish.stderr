@@ -1,0 +1,13 @@
+error: `prepare` names a fn in expression position: write the turbofish (`prepare = verify::<User>`)
+  --> tests/ui/actions_prepare_no_turbofish.rs:23:28
+   |
+23 |     #[action(prepare = prep<Post>)]
+   |                            ^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_prepare_no_turbofish.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

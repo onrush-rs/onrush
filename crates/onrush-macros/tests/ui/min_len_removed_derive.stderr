@@ -1,0 +1,5 @@
+error: `min_len` was removed in onrush 0.23: use `min_length` (`#[rush(min_length = N)]`)
+  --> tests/ui/min_len_removed_derive.rs:10:12
+   |
+10 |     #[rush(min_len = 2, max_len = 80)]
+   |            ^^^^^^^

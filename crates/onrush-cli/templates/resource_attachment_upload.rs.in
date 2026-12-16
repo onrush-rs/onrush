@@ -1,0 +1,23 @@
+
+/// `POST /__TABLE__/{id}/__N__` — attach a file to a __HUMAN_SINGULAR__'s `__N__` field.
+/// Its own route rather than a field on the main form: a browser can't re-populate
+/// a file input, so an upload folded into `create`/`update` would be lost on every
+/// validation re-render (a `Conn` *can* carry files — see `conn.files()` — if you
+/// want to move it).
+///
+/// Exempt from the 30 s request timeout (`timeout::Exempt`, listed before `Conn` so it runs
+/// before the body is read): a large file on a slow link can take longer. The body limit
+/// still bounds the size; raise `MAX_BODY_BYTES` / `UploadLimits` for bigger files.
+pub async fn upload___N__(_: onrush::web::timeout::Exempt, conn: Conn) -> Result<Response> {
+    let id = __CONN_ID__;
+    let Some(file) = conn.file("__N__") else {
+        return Ok(conn
+            .flash(Flash::Error, "Please choose a file.")
+            .redirect(&path!("/__TABLE__/{id}", id)));
+    };
+    let storage = conn.expect_service::<SharedStorage>();
+    onrush::web::attachments::store::<__STRUCT_NAME__>(conn.repo(), &**storage, id, "__N__", file).await?;
+    Ok(conn
+        .flash(Flash::Success, "__LABEL__ uploaded!")
+        .redirect(&path!("/__TABLE__/{id}", id)))
+}

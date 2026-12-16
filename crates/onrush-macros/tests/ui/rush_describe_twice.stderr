@@ -1,0 +1,5 @@
+error: `describe` is given twice
+ --> tests/ui/rush_describe_twice.rs:6:26
+  |
+6 | #[rush(describe = false, describe = true)]
+  |                          ^^^^^^^^

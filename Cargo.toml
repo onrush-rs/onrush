@@ -1,0 +1,200 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/onrush",
+    "crates/onrush-core",
+    "crates/onrush-orm",
+    "crates/onrush-pubsub",
+    "crates/onrush-view",
+    "crates/onrush-web",
+    "crates/onrush-storage-cloud",
+    "crates/onrush-live",
+    "crates/onrush-json",
+    "crates/onrush-admin",
+    "crates/onrush-mcp",
+    "crates/onrush-webmcp",
+    "crates/onrush-auth",
+    "crates/onrush-i18n",
+    "crates/onrush-mailer",
+    "crates/onrush-jobs",
+    "crates/onrush-macros",
+    "crates/onrush-cli",
+    "crates/onrush-introspect",
+    "crates/onrush-cluster",
+    "crates/onrush-presence",
+    "crates/onrush-channels",
+    "crates/onrush-test",
+    "examples/blog",
+    "examples/site",
+    "examples/bench-resources",
+    "examples/depth-guard",
+]
+
+[workspace.package]
+version = "0.63.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+authors = ["The onrush contributors"]
+repository = "https://github.com/onrush-rs/onrush"
+readme = "README.md"
+description = "onrush — a productive, safe, batteries-included web framework for Rust. Rust + Ash, in the shape of Phoenix."
+keywords = ["web", "framework", "axum", "phoenix", "liveview"]
+categories = ["web-programming", "asynchronous"]
+
+[workspace.dependencies]
+# Async runtime + HTTP. tokio carries no features here on purpose: each crate adds
+# only what it uses (examples opt into "full").
+tokio = { version = "1.53" }
+tokio-stream = { version = "0.1" }
+axum = { version = "0.8", features = ["ws", "macros"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["trace", "fs", "compression-gzip", "catch-panic"] }
+# File watching. Already pulled in transitively by minijinja-autoreload (the
+# template hot-reloader's own watcher) — declared here too so onrush-cli's `rush
+# dev` can watch the app's Rust sources with the exact same crate/version instead
+# of adding a second file-watching dependency to the tree.
+notify = "8"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_urlencoded = "0.7"
+
+# Database / ORM foundation — Toasty (the tokio team's async ORM). The `migration`
+# feature exposes `toasty::migration::generate`, which onrush-orm's migrations
+# module uses to emit the exact CREATE TABLE statements `push_schema` would run.
+#
+# toasty 0.12, stock (no fork, no vendored patch). `default-features = false`: the
+# `default = ["rustls"]` feature only forwards to the optional MySQL driver and would pull the
+# MySQL/sqlx stack into the lock.
+#
+# History, tokio-rs/toasty#1200: from toasty 0.9 to 0.11, SQLite's `Capability` set
+# `max_auto_increment_integer_width: Some(4)`, so a `#[key] #[auto] id: i64` column was a
+# 4-byte integer. Relation includes and `.any()`/`.none()` panicked, and ids above
+# `i32::MAX` read back wrapped. onrush 0.18 to 0.23 refused such models on SQLite. Toasty 0.12
+# stores the column in 8 bytes (the capability is `None` now), and onrush 0.24 dropped the
+# refusal. Canary: `cargo test -p onrush-orm --test toasty_keys --test auto_keys`.
+toasty = { version = "0.12.0", default-features = false, features = ["sqlite", "migration", "rust_decimal", "serde"] }
+# toasty's own foundation crate — pinned to the exact version toasty 0.12.0 resolves
+# (see Cargo.lock) so onrush-orm can name `TransactionMode`
+# (`toasty::db::TransactionBuilder::mode` takes it by value, but `toasty`
+# re-exports the builder without re-exporting the type itself). Only used where
+# a bulk write needs an explicit transaction mode rather than the driver's
+# default (`onrush-orm::aggregate`'s `delete_unless_last`, SQLite's
+# `BEGIN IMMEDIATE`).
+toasty-core = "=0.12.0"
+
+# Templating / HTML — minijinja: runtime Jinja2 (by the Jinja2 author) is onrush's one
+# template engine. `loader` gives filesystem templates; autoreload gives dev hot-reload.
+minijinja = { version = "2", features = ["loader"] }
+minijinja-autoreload = "2"
+
+# Utilities
+async-trait = "0.1"
+# Typed distributed registration (resource discovery for extensions).
+# 0.3.26 emits target_os="qnx" in downstream macros. Rust 1.95
+# rejects it under -D warnings. Revisit when the macro is fixed.
+inventory = ">=0.3.24, <0.3.26"
+thiserror = "2"
+# Ergonomic context for the *internal* error path. onrush keeps its own structured
+# `Error` enum (each variant maps to an HTTP status), but the catch-all `Internal`
+# variant carries an `anyhow::Error` so the full source chain survives for logs, and
+# the `Context` extension trait replaces `.map_err(|e| Error::internal(format!(...)))`
+# boilerplate with `.context("...")`.
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+# Exact decimal field type (`onrush::Decimal`). Same crate toasty 0.12 enables with its
+# `rust_decimal` feature (`Value::Decimal`), so the two share one type. `serde` writes a
+# decimal as a JSON string, never a float.
+rust_decimal = { version = "1.41", default-features = false, features = ["std", "serde"] }
+# Date/time (replaces chrono, RUSTSEC-2026-0543). `std` only: every use is a UTC instant
+# or UTC civil arithmetic, so no tz database, no system tz lookup, no serde.
+jiff = { version = "1.1", default-features = false, features = ["std", "tz-fat", "tzdb-bundle-always"] }
+# Locale-aware formatting (onrush-view's opt-in `icu` feature): ICU4X with compiled (baked) CLDR data,
+# and the bridge from jiff dates to ICU4X. Only the three formatting crates, not the `icu` umbrella.
+icu_decimal = "2.4"
+icu_datetime = "2.4"
+icu_locale = "2.4"
+# `sync`: a formatter holds `DataPayload`s, which are `Send + Sync` only with it. The per-locale cache needs that.
+icu_provider = { version = "2.4", features = ["sync"] }
+fixed_decimal = "0.7"
+jiff-icu = "1.0"
+rand = "0.10"
+sha2 = "0.11"
+base64 = "0.23"
+# `Secret` (onrush-core): a text value zeroed on drop. Already in the lock file through the
+# crypto crates, so it adds no new crate.
+zeroize = "1"
+# External-IdP OAuth (onrush-mcp's `oauth-external` feature only): JWT validation against a
+# JWKS, and the HTTP client that fetches it. Both are optional + behind that feature, so a
+# default build pulls neither (no OpenSSL: reqwest uses rustls).
+jsonwebtoken = { version = "11", features = ["aws_lc_rs"] }
+# "rustls-tls" was renamed to "rustls" in reqwest 0.13, and now defaults to the
+# aws-lc-rs crypto backend (a new build-time dependency: cmake + a C compiler) — the
+# same backend jsonwebtoken above is configured to use, so the two optional-feature
+# consumers of crypto in this workspace share one backend instead of two.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form"] }
+
+# Clustering / distributed pub/sub (onrush-cluster only). iroh and iroh-gossip
+# release in lockstep, so the pair is pinned together: iroh 1.x with the matching
+# iroh-gossip 0.10x line. postcard is the wire format; hmac drives the
+# cluster-secret handshake; n0-future supplies the stream adapters the gossip
+# membership loop consumes. None of these leak past onrush-cluster — every
+# dependent crate (onrush-web included) stays iroh-free.
+iroh = { version = "1" }
+iroh-gossip = { version = "0.101" }
+postcard = { version = "1", features = ["use-std"] }
+hmac = "0.13"
+n0-future = "0.3"
+
+# Internal crates
+# The umbrella facade — a *dev-dependency only* everywhere it's referenced from
+# the workspace: `onrush-core`/`onrush-web`/`onrush-view` embed docs chapters
+# written the way an application actually imports (`use onrush::prelude::*;`),
+# and doctesting that prose means the crate whose rustdoc carries it needs the
+# facade in scope. `onrush` itself depends on all of them, so this is a
+# deliberate dev-dependency cycle — Cargo supports it precisely for this case
+# (see topcoat-core's identical dev-dependency on `topcoat` in the reference
+# implementation); it never reaches a normal `[dependencies]` edge.
+onrush = { path = "crates/onrush", version = "0.63.0" }
+onrush-core = { path = "crates/onrush-core", version = "0.63.0" }
+onrush-orm = { path = "crates/onrush-orm", version = "0.63.0" }
+onrush-pubsub = { path = "crates/onrush-pubsub", version = "0.63.0" }
+onrush-view = { path = "crates/onrush-view", version = "0.63.0" }
+onrush-web = { path = "crates/onrush-web", version = "0.63.0" }
+onrush-live = { path = "crates/onrush-live", version = "0.63.0" }
+onrush-json = { path = "crates/onrush-json", version = "0.63.0" }
+onrush-admin = { path = "crates/onrush-admin", version = "0.63.0" }
+onrush-mcp = { path = "crates/onrush-mcp", version = "0.63.0" }
+onrush-webmcp = { path = "crates/onrush-webmcp", version = "0.63.0" }
+onrush-auth = { path = "crates/onrush-auth", version = "0.63.0" }
+onrush-i18n = { path = "crates/onrush-i18n", version = "0.63.0" }
+onrush-mailer = { path = "crates/onrush-mailer", version = "0.63.0" }
+onrush-jobs = { path = "crates/onrush-jobs", version = "0.63.0" }
+onrush-macros = { path = "crates/onrush-macros", version = "0.63.0" }
+onrush-introspect = { path = "crates/onrush-introspect", version = "0.63.0" }
+onrush-storage-cloud = { path = "crates/onrush-storage-cloud", version = "0.63.0" }
+onrush-cluster = { path = "crates/onrush-cluster", version = "0.63.0" }
+onrush-presence = { path = "crates/onrush-presence", version = "0.63.0" }
+onrush-channels = { path = "crates/onrush-channels", version = "0.63.0" }
+onrush-test = { path = "crates/onrush-test", version = "0.63.0" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# The guard of `examples/depth-guard`: compile that one crate with optimisations, in the cheap
+# dev build. The overflow of rustc's query depth showed only in a release build of an app binary:
+# with `opt-level` 2 or 3 rustc does not share generic instances with the library, so the binary
+# lays out the handler futures itself. (The dependencies keep their unoptimised build.)
+[profile.dev.package.depth-guard]
+opt-level = 3
+
+# Password hashing is deliberately slow; unoptimized it dominates the auth tests.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

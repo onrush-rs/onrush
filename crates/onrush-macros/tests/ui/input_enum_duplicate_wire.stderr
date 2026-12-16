@@ -1,0 +1,5 @@
+error: wire name "high_priority" repeats variant `HighPriority`: each variant needs its own name (use `#[rush(rename = "..")]`)
+ --> tests/ui/input_enum_duplicate_wire.rs:8:5
+  |
+8 |     Urgent,
+  |     ^^^^^^

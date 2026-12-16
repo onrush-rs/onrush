@@ -1,0 +1,5 @@
+error: #[rush(workspace)] requires a root resource with an #[rush(actor)] owner column
+ --> tests/ui/workspace_no_owner.rs:5:8
+  |
+5 | struct Office {
+  |        ^^^^^^

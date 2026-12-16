@@ -1,0 +1,5 @@
+error: `Vec` is not supported: a list needs a second wire format and a form control that the edges do not have (ADR 0004, G6). Send the list as one `String` and split it in the action body
+ --> tests/ui/action_input_vec.rs:6:11
+  |
+6 |     tags: Vec<String>,
+  |           ^^^^^^^^^^^

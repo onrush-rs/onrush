@@ -1,0 +1,5 @@
+error: #[derive(ArgSchema)] does not support generic types or lifetimes — an MCP argument type is a concrete, 'static shape
+ --> tests/ui/arg_schema_generic.rs:6:15
+  |
+6 | struct Wrapper<T> {
+  |               ^^^

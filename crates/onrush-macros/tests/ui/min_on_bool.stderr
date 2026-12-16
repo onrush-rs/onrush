@@ -1,0 +1,58 @@
+error[E0277]: `min`/`max` need an orderable field, but this field is `bool`
+  --> tests/ui/min_on_bool.rs:16:38
+   |
+16 |     let _ = repo.query::<Post>().min(Post::PUBLISHED).await;
+   |                                  --- ^^^^^^^^^^^^^^^ the trait `MinMaxField` is not implemented for `bool`
+   |                                  |
+   |                                  required by a bound introduced by this call
+   |
+   = note: MIN and MAX are supported on `i64`, `f64`, `Decimal` and `String` columns (and `Option`s of them); a `bool` column has no useful extreme — filter with `.eq(...)` instead
+   = help: the following other types implement trait `MinMaxField`:
+             f64
+             i64
+             onrush_orm::Decimal
+             std::option::Option<T>
+             std::string::String
+note: required by a bound in `onrush_orm::Query::<'a, R>::min`
+  --> $WORKSPACE/crates/onrush-orm/src/query.rs
+   |
+   |     pub async fn min<T: crate::MinMaxField, W>(
+   |                         ^^^^^^^^^^^^^^^^^^ required by this bound in `Query::<'a, R>::min`
+
+error[E0277]: `min`/`max` need an orderable field, but this field is `bool`
+  --> tests/ui/min_on_bool.rs:16:13
+   |
+16 |     let _ = repo.query::<Post>().min(Post::PUBLISHED).await;
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `MinMaxField` is not implemented for `bool`
+   |
+   = note: MIN and MAX are supported on `i64`, `f64`, `Decimal` and `String` columns (and `Option`s of them); a `bool` column has no useful extreme — filter with `.eq(...)` instead
+   = help: the following other types implement trait `MinMaxField`:
+             f64
+             i64
+             onrush_orm::Decimal
+             std::option::Option<T>
+             std::string::String
+note: required by a bound in `onrush_orm::Query::<'a, R>::min`
+  --> $WORKSPACE/crates/onrush-orm/src/query.rs
+   |
+   |     pub async fn min<T: crate::MinMaxField, W>(
+   |                         ^^^^^^^^^^^^^^^^^^ required by this bound in `Query::<'a, R>::min`
+
+error[E0277]: `min`/`max` need an orderable field, but this field is `bool`
+  --> tests/ui/min_on_bool.rs:16:55
+   |
+16 |     let _ = repo.query::<Post>().min(Post::PUBLISHED).await;
+   |                                                       ^^^^^ the trait `MinMaxField` is not implemented for `bool`
+   |
+   = note: MIN and MAX are supported on `i64`, `f64`, `Decimal` and `String` columns (and `Option`s of them); a `bool` column has no useful extreme — filter with `.eq(...)` instead
+   = help: the following other types implement trait `MinMaxField`:
+             f64
+             i64
+             onrush_orm::Decimal
+             std::option::Option<T>
+             std::string::String
+note: required by a bound in `onrush_orm::Query::<'a, R>::min`
+  --> $WORKSPACE/crates/onrush-orm/src/query.rs
+   |
+   |     pub async fn min<T: crate::MinMaxField, W>(
+   |                         ^^^^^^^^^^^^^^^^^^ required by this bound in `Query::<'a, R>::min`

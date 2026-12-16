@@ -1,0 +1,5 @@
+error: #[rush(sequence)] cannot combine with #[rush(default = ..)]; drop one of them
+ --> tests/ui/sequence_with_default.rs:8:12
+  |
+8 |     #[rush(sequence, default = 1)]
+  |            ^^^^^^^^

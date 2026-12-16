@@ -1,0 +1,66 @@
+//! Dev-data seeds — run with `rush seed` (or `cargo run --bin seed`).
+//!
+//! Like Rails' `db/seeds.rb` or Phoenix's `priv/repo/seeds.exs`: connect the same
+//! database the app uses, then insert sample rows so a fresh checkout has data to
+//! click through. Re-runnable — `repo.create` just inserts more rows; guard with a
+//! count check (or clear the table first) if you want it idempotent.
+//!
+//! Add `repo.create::<Model>(&params)` calls below. The repo is the one of
+//! `build_app` (`connect_configured_repo` in src/lib.rs), so the seed touches the very database the
+//! server serves.
+
+use onrush::prelude::*;
+use std::collections::BTreeMap;
+
+// Link this app's library crate into the seed binary. `register_all()` (in `connect_repo`) collects
+// the `#[derive(Resource)]` registrations the *linked* code contributes, and a binary
+// that never names the lib doesn't link it — so without this the seed would connect to
+// a database with no tables. Any real `use __APP_SNAKE__::…` makes this line redundant.
+use __APP_SNAKE__ as _;
+
+#[tokio::main]
+async fn main() -> onrush::Result<()> {
+    // A refusal (a bad variable, an in-memory `DATABASE_URL` in production) prints as one
+    // plain `error: <advice>` line and exits with code 1, as in `src/main.rs`.
+    onrush::exit_on_refusal(seed().await)
+}
+
+async fn seed() -> onrush::Result<()> {
+    // The config of the app (`app_config` in src/lib.rs), so the seed sees the same time zone
+    // (`RUSH_TIME_ZONE` or the default of `configure`) as the server.
+    let config: Config = __APP_SNAKE__::app_config()?;
+    config.require_persistent_database()?;
+
+    // The very repo of `__APP_SNAKE__::build_app` (`connect_configured_repo` in src/lib.rs): every
+    // model linked in, and every repo choice of the app (roles from `claims_from`). Then
+    // prepare the schema the way the app does (`prepare_schema` in src/lib.rs: `sync_schema`
+    // or managed migrations) so the tables exist before we insert.
+    let repo = __APP_SNAKE__::connect_configured_repo(&config).await?;
+    __APP_SNAKE__::prepare_schema(&repo).await?;
+    // rush:schema
+
+    // Insert example rows. `repo.create::<R>` runs the resource's changeset, so the
+    // params are validated exactly as a form submission would be. After
+    // `rush gen resource Post title:string body:text published:bool`, uncomment
+    // (nothing to register — `register_all()` in `connect_repo` already has it):
+    //
+    //     use __APP_SNAKE__::resources::post::Post;
+    //
+    //     let mut params = BTreeMap::new();
+    //     params.insert("title".to_string(), "Hello, world".to_string());
+    //     params.insert("body".to_string(), "The first seeded post.".to_string());
+    //     let post = repo.create::<Post>(&params).await?;
+    //     println!("seeded post #{}", post.id);
+    //
+    //     let mut params = BTreeMap::new();
+    //     params.insert("title".to_string(), "Second post".to_string());
+    //     params.insert("body".to_string(), "Another one.".to_string());
+    //     repo.create::<Post>(&params).await?;
+
+    // `BTreeMap` is the param shape `repo.create` takes; reference it so the skeleton
+    // compiles warning-free before you add resources (delete once you have real seeds).
+    let _params: BTreeMap<String, String> = BTreeMap::new();
+
+    println!("Seeded the database. Add `repo.create` calls in src/bin/seed.rs.");
+    Ok(())
+}

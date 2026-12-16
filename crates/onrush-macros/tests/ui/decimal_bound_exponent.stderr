@@ -1,0 +1,5 @@
+error: `1e3` is not a plain decimal number: write digits with an optional sign and one point (no exponent), such as `0.01` or `"999.99"`
+ --> tests/ui/decimal_bound_exponent.rs:9:18
+  |
+9 |     #[rush(max = 1e3)]
+  |                  ^^^

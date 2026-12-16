@@ -1,0 +1,14 @@
+error[E0599]: no associated item named `ACTION_DRAFF` found for struct `Post` in the current scope
+  --> tests/ui/routes_derived_collection_unknown.rs:32:61
+   |
+ 8 | struct Post {
+   | ----------- associated item `ACTION_DRAFF` not found for this struct
+...
+32 |     resources "/posts" => derived Post { actions collection draff; };
+   |                                                             ^^^^^ associated item not found in `Post`
+   |
+help: there is an associated constant `ACTION_DRAFT` with a similar name
+   |
+32 -     resources "/posts" => derived Post { actions collection draff; };
+32 +     resources "/posts" => derived Post { actions collection ACTION_DRAFT; };
+   |

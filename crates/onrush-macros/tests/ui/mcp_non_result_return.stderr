@@ -1,0 +1,17 @@
+error: #[mcp_tool] functions must return `Result<T, onrush_core::Error>` (any `Result` alias works) — `Ok` becomes the JSON tool result, `Err` the tool error
+ --> tests/ui/mcp_non_result_return.rs:8:33
+  |
+8 | async fn add(a: i64, b: i64) -> i64 {
+  |                                 ^^^
+
+error: #[mcp_resource] functions must return `Result<String, onrush_core::Error>` (any `Result` alias works) — the `String` becomes the resource text contents
+  --> tests/ui/mcp_non_result_return.rs:14:28
+   |
+14 | async fn recent_notes() -> String {
+   |                            ^^^^^^
+
+error: #[mcp_prompt] functions return `Vec<PromptMessage>` directly — drop the `Result`; the macro wraps the messages for you
+  --> tests/ui/mcp_non_result_return.rs:20:32
+   |
+20 | fn summarize(title: String) -> onrush_core::Result<Vec<onrush_mcp::PromptMessage>> {
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

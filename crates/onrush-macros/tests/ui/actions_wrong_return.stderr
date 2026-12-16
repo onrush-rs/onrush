@@ -1,0 +1,11 @@
+error[E0308]: mismatched types
+  --> tests/ui/actions_wrong_return.rs:21:8
+   |
+18 | #[actions]
+   | ---------- expected due to this
+...
+21 |     fn publish(&self) -> Result<bool> {
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^ expected `Result<Changeset<Post>, Error>`, found `Result<bool, Error>`
+   |
+   = note: expected enum `Result<Changeset<Post>, onrush_orm::Error>`
+              found enum `Result<bool, onrush_orm::Error>`

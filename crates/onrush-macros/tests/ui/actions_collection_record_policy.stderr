@@ -1,0 +1,13 @@
+error: `draft` is a collection action (it has no `&self`): its policy decides from the actor alone, `fn(actor: &Actor) -> Access`; the inserted row is judged by `#[policy(create)]`
+  --> tests/ui/actions_collection_record_policy.rs:26:5
+   |
+26 |     fn may_draft(actor: &Actor, post: &Post) -> Access {
+   |     ^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_collection_record_policy.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

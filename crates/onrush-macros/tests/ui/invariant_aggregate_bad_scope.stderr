@@ -1,0 +1,8 @@
+error[E0599]: no associated item named `NOTHING` found for struct `Order` in the current scope
+  --> tests/ui/invariant_aggregate_bad_scope.rs:35:36
+   |
+ 6 | struct Order {
+   | ------------ associated item `NOTHING` not found for this struct
+...
+35 |     #[invariant(aggregate, scope = nothing)]
+   |                                    ^^^^^^^ associated item not found in `Order`

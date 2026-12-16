@@ -1,0 +1,5 @@
+error: #[derive(ArgSchema)] requires named fields — a tuple struct has no field names to become JSON Schema `properties` keys; add names, or hand-write `impl ArgSchema for YourType` (see onrush_mcp::schema)
+ --> tests/ui/arg_schema_tuple_struct.rs:6:8
+  |
+6 | struct Point(f64, f64);
+  |        ^^^^^

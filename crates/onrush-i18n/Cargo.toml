@@ -1,0 +1,36 @@
+[package]
+name = "onrush-i18n"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Internationalization for onrush, built on Project Fluent — runtime-loaded .ftl catalogs, locale negotiation, and an axum extractor."
+
+[dependencies]
+onrush-core = { workspace = true }
+# Optional: only pulled in by the `error-pages` feature, which bridges this
+# crate's catalog into onrush-web's built-in error/CSRF pages.
+onrush-web = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+
+axum = { workspace = true }
+fluent-templates = "0.15"
+minijinja = { workspace = true }
+unic-langid = { version = "0.9", features = ["macros"] }
+thiserror = { workspace = true }
+
+[features]
+# Off by default: pulls in onrush-web (the whole web-framework crate) just to
+# translate its built-in error/CSRF page copy — worth it for an app that
+# already depends on onrush-web, dead weight for one that doesn't (e.g. a
+# CLI or a mail-only use of this crate).
+error-pages = ["dep:onrush-web", "dep:tracing"]
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+tower = { workspace = true }

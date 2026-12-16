@@ -1,0 +1,5 @@
+error: #[rush(default = ..)] cannot combine with #[rush(created_at)]/#[rush(updated_at)] (the server stamps the time); drop one of them
+ --> tests/ui/default_timestamp.rs:9:24
+  |
+9 |     #[rush(created_at, default = 0)]
+  |                        ^^^^^^^

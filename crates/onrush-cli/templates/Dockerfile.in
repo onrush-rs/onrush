@@ -1,0 +1,70 @@
+# syntax=docker/dockerfile:1
+
+# --- Build stage ---------------------------------------------------------------
+# Not the `-slim` variant: most onrush apps pull in at least one crate that needs a
+# C compiler at build time (e.g. bundled SQLite), and the plain `rust` image already
+# has one. Pinned to match rust-toolchain.toml.
+#
+# `cargo build` below fetches onrush itself over the network (Cargo.toml pins it to
+# a git tag) — the build environment needs a route to that repo. Building against a
+# local checkout instead (e.g. this repo isn't public yet, or you're testing an
+# unreleased change) means rewriting the pinned `onrush* = { git = …, tag = … }`
+# lines in Cargo.toml to `path = "…"` deps before `docker build` (the same
+# rewrite CI's scaffold-smoke job does against this workspace).
+FROM rust:1.95-bookworm AS builder
+WORKDIR /app
+
+# Cargo.lock must exist and be committed before the FIRST image build — a fresh
+# `rush new` doesn't write one (only `cargo build`/`cargo run`/`cargo test` do,
+# which the README's own "Run" step already has you do). Without it this COPY
+# fails outright; an uncommitted lockfile would also mean every image build could
+# resolve different dependency versions than what you tested against.
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+COPY templates ./templates
+COPY static ./static
+
+# Only the app binary — src/bin/seed.rs and src/bin/console.rs aren't needed at
+# runtime. Add `--features postgres` here (and see docker-compose.yml) to build
+# against Postgres instead of the default SQLite.
+RUN cargo build --release --bin __APP_SNAKE__ --locked --features asset-digest \
+    && target/release/__APP_SNAKE__ assets digest
+
+# --- Runtime stage ---------------------------------------------------------------
+FROM debian:bookworm-slim AS runtime
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --uid 10001 rush \
+    # Pre-create /data, owned by the app user, so the named volume the compose
+    # file mounts there (for the SQLite file) inherits writable ownership instead
+    # of the root:root a fresh Docker volume would otherwise get.
+    && mkdir -p /data && chown rush:rush /data
+
+COPY --from=builder /app/target/release/__APP_SNAKE__ /usr/local/bin/__APP_SNAKE__
+# `static/` ships from day one — it's where the vendored, checksum-pinned htmx
+# (`static/vendor/htmx.min.js`) lives, and `static_assets("/static",
+# "static")` in build_app serves it. If your app grows a `migrations/` (managed
+# migrations) directory, copy that out of the builder stage here too.
+COPY --from=builder /app/templates ./templates
+COPY --from=builder /app/static ./static
+
+USER rush
+
+# Containers are stopped with SIGTERM, not Ctrl-C's SIGINT — onrush's serve()
+# handles both and drains in-flight requests before exiting, so this needs no
+# special STOPSIGNAL.
+ENV RUSH_ENV=production
+ENV BIND_IP=0.0.0.0
+ENV PORT=4321
+EXPOSE 4321
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s \
+    CMD curl -fsS http://localhost:4321/health || exit 1
+
+# RUSH_HOST (the public origin, e.g. https://example.com) is required too: live views,
+# channels and MCP reject any other origin. SECRET_KEY_BASE and DATABASE_URL are
+# per-deployment secrets — pass them at
+# `docker run`/compose time (see docker-compose.yml), never bake them into the image.
+ENTRYPOINT ["/usr/local/bin/__APP_SNAKE__"]

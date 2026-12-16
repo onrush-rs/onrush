@@ -1,0 +1,5 @@
+error: #[derive(Resource)] requires the `#[key]` field to be named `id` — rename this field
+ --> tests/ui/key_not_named_id.rs:7:5
+  |
+7 |     post_id: i64,
+  |     ^^^^^^^

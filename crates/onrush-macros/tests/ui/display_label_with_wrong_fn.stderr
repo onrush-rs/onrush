@@ -1,0 +1,18 @@
+error[E0308]: mismatched types
+ --> tests/ui/display_label_with_wrong_fn.rs:8:21
+  |
+8 | #[rush(label_with = name_of)]
+  |                     ^^^^^^^
+  |                     |
+  |                     expected fn pointer, found fn item
+  |                     arguments to this enum variant are incorrect
+  |
+  = note: expected fn pointer `for<'a> fn(&'a Item) -> std::string::String`
+                found fn item `for<'a> fn(&'a Item) -> usize {name_of}`
+help: the type constructed contains `for<'a> fn(&'a Item) -> usize {name_of}` due to the type of the argument passed
+ --> tests/ui/display_label_with_wrong_fn.rs:8:21
+  |
+8 | #[rush(label_with = name_of)]
+  |                     ^^^^^^^ this argument influences the type of `Some`
+note: tuple variant defined here
+ --> $RUST/core/src/option.rs

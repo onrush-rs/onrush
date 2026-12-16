@@ -1,0 +1,5 @@
+error: aggregate invariant `add` must be `async`: it reads rows, as `async fn(row: &Self, ctx: &mut InvariantCtx<'_>) -> Result<()>`
+  --> tests/ui/invariant_aggregate_sync.rs:36:5
+   |
+36 |     fn add(_order: &Order, _ctx: &mut onrush_orm::InvariantCtx<'_>) -> onrush_orm::Result<()> {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

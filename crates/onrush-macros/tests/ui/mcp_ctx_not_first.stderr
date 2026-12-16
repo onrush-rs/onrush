@@ -1,0 +1,11 @@
+error: the McpCtx parameter must be first — move it ahead of the other parameters
+ --> tests/ui/mcp_ctx_not_first.rs:8:32
+  |
+8 | async fn search(query: String, ctx: onrush_mcp::McpCtx) -> onrush_core::Result<String> {
+  |                                ^^^^^^^^^^^^^^^^^^^^^^^
+
+error: the McpCtx parameter must be first — move it ahead of the other parameters
+  --> tests/ui/mcp_ctx_not_first.rs:15:29
+   |
+15 | fn summarize(title: String, ctx: onrush_mcp::McpCtx) -> Vec<onrush_mcp::PromptMessage> {
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^

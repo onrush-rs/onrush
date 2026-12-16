@@ -1,0 +1,15 @@
+# Compiled by `crates/onrush/tests/no_prelude.rs` in a scratch copy, never as part of the
+# workspace. The point is what is *absent*: the only dependency is `onrush`, so `toasty`
+# is not in this crate's extern prelude, as in an app that follows the docs.
+[package]
+name = "no-prelude-fixture"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# Rewritten to an absolute path in the scratch copy.
+onrush = { path = "__ONRUSH_PATH__" }
+
+# Its own workspace root, so cargo never looks upward for the onrush workspace.
+[workspace]

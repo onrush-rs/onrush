@@ -1,0 +1,5 @@
+error: #[rush(max_length)] on a #[rush(skip)] field validates nothing: `skip` removes the field from the writable surface, so it is never cast or validated — drop `skip` to accept the field as validated client input, or drop the constraint
+  --> tests/ui/constraint_on_skip.rs:12:18
+   |
+12 |     #[rush(skip, max_length = 100)]
+   |                  ^^^^^^^^^^

@@ -1,0 +1,5 @@
+error: #[rush(read_if = ..)] cannot go on the key: every edge needs it to name the row
+  --> tests/ui/read_if_key.rs:11:12
+   |
+11 |     #[rush(read_if = managers)]
+   |            ^^^^^^^

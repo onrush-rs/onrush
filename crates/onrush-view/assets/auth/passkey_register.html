@@ -1,0 +1,12 @@
+{% extends "onrush:layout" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="resource-header">
+  <h1>{{ title }}</h1>
+</header>
+<p>Your device asks you to confirm with a fingerprint, a face, a PIN or a security key.
+This needs a browser that supports passkeys.</p>
+{{ form }}
+<p id="passkey-register-status" role="status"></p>
+{{ script }}
+{% endblock %}

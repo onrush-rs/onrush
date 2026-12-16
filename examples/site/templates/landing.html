@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block content %}
+<section class="hero">
+  <div class="wrap split">
+    <div>
+      <h1>One Rust resource.<br><em>Three ways in.</em></h1>
+      <p>Build HTML pages, a JSON API and MCP tools from the same model. Keep validation and access rules next to your data.</p>
+      <div class="actions">
+        <a class="primary" href="#start">Build your first app <span aria-hidden="true">↓</span></a>
+        <a href="{{ path('/features') }}">Explore features →</a>
+      </div>
+    </div>
+    <figure>
+      <figcaption>src/resources/note.rs</figcaption>
+      <pre><code><span>#[onrush::resource]</span>
+<b>pub struct</b> Note {
+    <span>#[key] #[auto]</span>
+    <b>pub</b> id: Uuid,
+
+    <span>#[rush(required, max_length = 140)]</span>
+    <b>pub</b> title: String,
+
+    <span>#[rush(required, textarea)]</span>
+    <b>pub</b> body: String,
+}</code></pre>
+    </figure>
+  </div>
+</section>
+<section class="wrap split" id="start">
+  <div>
+    <h2>Start with a notebook</h2>
+    <p>Use Rust 1.95 or newer and Git. The CLI creates a project with SQLite, adds the pages and writes a test for the full editing flow.</p>
+    <p>Open <a href="http://localhost:4321/notes">localhost:4321/notes</a> once the server starts. Leave the title blank to see the validation rule at work.</p>
+    <a href="https://github.com/onrush-rs/onrush/blob/main/docs/src/beta.md">Read the beta scope →</a>
+  </div>
+  <figure>
+    <figcaption>Terminal</figcaption>
+    <pre class="commands"><code>cargo install --locked --git https://github.com/onrush-rs/onrush \
+  --tag v0.63.0 onrush-cli
+rush new field_notes
+cd field_notes
+rush gen resource Note 'title:string{required,max_length=140}' body:text
+cargo test --test notes_crud
+cargo run</code></pre>
+  </figure>
+</section>
+<section class="wrap split chapter">
+  <div>
+    <h2>Follow a post from draft to publication</h2>
+    <p>See how the model, routes and server fit together. Onrush takes inspiration from Ash and Phoenix, and runs on Tokio, Axum and Toasty.</p>
+    <a href="https://github.com/onrush-rs/onrush/tree/main/examples/blog">Open the blog source →</a>
+  </div>
+  <div class="list">
+    <details><summary>Define the post and its comments</summary><pre><code>{{ code_resource }}</code></pre></details>
+    <details><summary>Declare routes and actions</summary><pre><code>{{ code_controller }}</code></pre></details>
+    <details><summary>Connect the server</summary><pre><code>{{ code_main }}</code></pre></details>
+  </div>
+</section>
+<section class="wrap split chapter">
+  <div>
+    <h2>Try a working example</h2>
+    <p>The notebook lets anyone who can reach the app edit notes. Before sharing it, see how the examples separate users and enforce access rules.</p>
+  </div>
+  <div class="list">
+    <a href="https://github.com/onrush-rs/onrush/tree/main/examples/starter-apps">Draft queues, monitoring and bookings ↗</a>
+    <a href="https://github.com/onrush-rs/onrush/blob/main/docs/src/tutorial/editor-review.md">A review form with private corrections ↗</a>
+    <a href="{{ path('/features') }}#json-mcp">JSON and MCP for the same resource →</a>
+  </div>
+</section>
+{% endblock %}

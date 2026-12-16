@@ -1,0 +1,6 @@
+{% extends "onrush:layout" %}
+{% block content %}
+<h1>{{ memo.text }}</h1>
+{% if memo.cost_note %}<p class="cost">Cost: {{ memo.cost_note }}</p>{% endif %}
+<p><a href="{{ path('/') }}">Home</a></p>
+{% endblock %}

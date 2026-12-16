@@ -1,0 +1,26 @@
+error: `BelongsTo<…>` pairs with `#[belongs_to]`, but this field is declared `#[has_many]`: write `HasMany<…>` here (or `toasty::Deferred<…>`, which makes no claim), or change the attribute
+  --> tests/ui/relation_alias_has_many_with_belongs_to.rs:12:12
+   |
+12 |     items: BelongsTo<Vec<Item>>,
+   |            ^^^^^^^^^^^^^^^^^^^^
+
+error[E0277]: `Bin` doesn't implement `Debug`
+  --> tests/ui/relation_alias_has_many_with_belongs_to.rs:15:32
+   |
+15 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^ the trait `Debug` is not implemented for `Bin`
+   |
+   = note: add `#[derive(Debug)]` to `Bin` or manually `impl Debug for Bin`
+help: the trait `Debug` is implemented for `onrush_orm::toasty::Deferred<T>`
+  --> $CARGO/toasty-$VERSION/src/schema/deferred.rs
+   |
+   | impl<T: fmt::Debug> fmt::Debug for Deferred<T> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `onrush_orm::toasty::Deferred<Bin>` to implement `Debug`
+   = note: required for the cast from `&onrush_orm::toasty::Deferred<Bin>` to `&dyn Debug`
+   = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `Bin` with `#[derive(Debug)]`
+   |
+ 7 + #[derive(Debug)]
+ 8 | struct Bin {
+   |

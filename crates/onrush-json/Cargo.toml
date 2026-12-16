@@ -1,0 +1,33 @@
+[package]
+name = "onrush-json"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "JSON:CRUD API endpoints generated from any rush Resource — an opt-in rush extension crate."
+
+[dependencies]
+onrush-core = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-web = { workspace = true }
+
+axum = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros", "sync"] }
+tower = { workspace = true }
+toasty = { workspace = true }
+onrush-pubsub = { path = "../onrush-pubsub" }
+# Only for the bearer-token test's hand-rolled `BearerVerifier` impl — this crate
+# has no runtime dependency on async-trait itself.
+async-trait = { workspace = true }
+# Captures the `onrush::secret_scrub` events in the zeroing tests.
+tracing-subscriber = { workspace = true }

@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: routes!: action `draft` is a collection action (it has no `&self`): list it as `actions collection draft`, which mounts `POST <base>/draft`
+  --> tests/ui/routes_derived_collection_unmarked.rs:33:50
+   |
+33 |     resources "/posts" => derived Post { actions draft; };
+   |                                                  ^^^^^ evaluation of `routes::_` failed here

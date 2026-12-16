@@ -1,0 +1,13 @@
+error: #[onrush::actions] goes on an inherent `impl Post { .. }`, not a trait impl
+  --> tests/ui/actions_on_trait_impl.rs:23:6
+   |
+23 | impl Named for Post {
+   |      ^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_on_trait_impl.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

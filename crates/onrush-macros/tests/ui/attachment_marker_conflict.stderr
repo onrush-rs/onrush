@@ -1,0 +1,5 @@
+error: #[rush(attachment)] cannot combine with #[key], #[rush(actor)], #[rush(private)], #[rush(datetime)], or #[rush(decimal)]
+  --> tests/ui/attachment_marker_conflict.rs:11:12
+   |
+11 |     #[rush(attachment, private)]
+   |            ^^^^^^^^^^

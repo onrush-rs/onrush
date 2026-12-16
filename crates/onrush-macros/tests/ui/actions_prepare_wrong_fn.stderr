@@ -1,0 +1,31 @@
+error[E0308]: mismatched types
+  --> tests/ui/actions_prepare_wrong_fn.rs:23:24
+   |
+23 |     #[action(prepare = prep)]
+   |                        ^^^^
+   |                        |
+   |                        expected `u32`, found `&PrepareContext<'_>`
+   |                        arguments to this function are incorrect
+   |
+note: function defined here
+  --> tests/ui/actions_prepare_wrong_fn.rs:17:4
+   |
+17 | fn prep(_n: u32) -> u32 {
+   |    ^^^^ -------
+
+error[E0277]: `u32` is not a future
+  --> tests/ui/actions_prepare_wrong_fn.rs:23:24
+   |
+23 |     #[action(prepare = prep)]
+   |                        ^^^^
+   |                        |
+   |                        `u32` is not a future
+   |                        this call returns `u32`
+   |
+   = help: the trait `std::future::Future` is not implemented for `u32`
+   = note: u32 must be a future or must implement `IntoFuture` to be awaited
+   = note: required for `u32` to implement `IntoFuture`
+help: alternatively, consider making `fn prep` asynchronous
+   |
+17 | async fn prep(_n: u32) -> u32 {
+   | +++++

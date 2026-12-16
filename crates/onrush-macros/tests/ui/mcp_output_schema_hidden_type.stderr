@@ -1,0 +1,5 @@
+error: `output_schema` needs the return type spelled `Result<T, …>` so the macro can find `T` (a type alias that hides it can't be read)
+ --> tests/ui/mcp_output_schema_hidden_type.rs:8:30
+  |
+8 | async fn greet(name: String) -> Result {
+  |                              ^^^^^^^^^

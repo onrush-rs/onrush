@@ -1,0 +1,41 @@
+[package]
+name = "onrush-storage-cloud"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Cloud object-storage adapters (S3, GCS, Azure) for the onrush Storage trait, built on object_store."
+
+[dependencies]
+# All three backends are built in — no per-backend feature. `object_store`'s
+# `aws`, `gcp` and `azure` features share one HTTP/auth/XML stack, so enabling
+# all three costs *zero* extra crates over `aws` alone (234 either way; measured
+# with `cargo tree -p onrush-storage-cloud`). A flag that gates 77 + 87 lines and
+# saves nothing in the dependency graph is only a way for the GCS/Azure code to
+# bitrot behind a `#[cfg]` nobody compiles.
+object_store = { version = "0.14", default-features = false, features = [
+    "aws",
+    "gcp",
+    "azure",
+] }
+onrush-web = { workspace = true }
+onrush-core = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
+url = "2"
+# Only needed to name `Method` for `object_store::signer::Signer::signed_url`.
+# `object_store` pulls its own reqwest transitively (currently 0.12, one major
+# behind the workspace's own 0.13 pin — object_store hasn't caught up yet), so
+# this genuinely does add a second reqwest version to the build until it does.
+reqwest = { workspace = true }
+# Percent-encode `url()`'s path segments. Already resolved in the workspace
+# lock (transitive via axum and reqwest), so this adds no new crate either.
+percent-encoding = "2"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

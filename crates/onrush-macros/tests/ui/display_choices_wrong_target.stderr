@@ -1,0 +1,11 @@
+error[E0308]: mismatched types
+  --> tests/ui/display_choices_wrong_target.rs:17:22
+   |
+12 | #[derive(Clone, toasty::Model, Resource)]
+   |                                -------- expected due to this
+...
+17 |     #[rush(choices = items_filter)]
+   |                      ^^^^^^^^^^^^ expected `Filter<Owner>`, found `Filter<Item>`
+   |
+   = note: expected struct `onrush_orm::Filter<Owner>`
+              found struct `onrush_orm::Filter<Item>`

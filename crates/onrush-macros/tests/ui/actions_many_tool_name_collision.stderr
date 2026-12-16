@@ -1,0 +1,13 @@
+error: action `publish_many` collides with the bulk form of `publish` (`#[action(many)]`): the MCP tool for it is `{resource}_publish_many`, which is also this action's tool; rename one of them
+  --> tests/ui/actions_many_tool_name_collision.rs:26:8
+   |
+26 |     fn publish_many(&self) -> Result<Changeset<Self>> {
+   |        ^^^^^^^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_many_tool_name_collision.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

@@ -1,0 +1,5 @@
+error: `prepare` needs an `async fn`: `retire` is sync, so its body could not read the prepared value with `ctx.prepared::<T>()` (make `retire` `async fn` with `ctx: &ActionContext`, or drop `prepare`)
+  --> tests/ui/actions_prepare_sync.rs:23:24
+   |
+23 |     #[action(prepare = prep)]
+   |                        ^^^^

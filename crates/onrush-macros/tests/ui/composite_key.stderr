@@ -1,0 +1,5 @@
+error: #[derive(Resource)] supports exactly one `#[key]` field (composite keys are not supported) — it must be named `id`
+ --> tests/ui/composite_key.rs:9:5
+  |
+9 |     other: i64,
+  |     ^^^^^

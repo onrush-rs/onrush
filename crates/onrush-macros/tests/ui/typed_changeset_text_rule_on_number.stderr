@@ -1,0 +1,23 @@
+error[E0277]: `i64` is not a text field
+  --> tests/ui/typed_changeset_text_rule_on_number.rs:15:54
+   |
+15 |     let _ = Changeset::<Post>::new().validate_length(Post::VIEWS, None, Some(3));
+   |                                      --------------- ^^^^^^^^^^^ the trait `TextLike` is not implemented for `i64`
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = note: length, email, url and one_of rules apply to `String`, `Option<String>` and `Secret` fields
+help: the following other types implement trait `TextLike`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl TextLike for String {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^ `std::string::String`
+   | impl TextLike for onrush_core::Secret {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Secret`
+   | impl<T: TextLike> TextLike for Option<T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::option::Option<T>`
+note: required by a bound in `onrush_orm::Changeset::<R>::validate_length`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn validate_length<T: TextLike, W: Settable>(
+   |                               ^^^^^^^^ required by this bound in `Changeset::<R>::validate_length`

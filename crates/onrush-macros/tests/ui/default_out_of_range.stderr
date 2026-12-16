@@ -1,0 +1,5 @@
+error: `9223372036854775808` is outside the range of `i64` (-9223372036854775808 to 9223372036854775807)
+ --> tests/ui/default_out_of_range.rs:9:22
+  |
+9 |     #[rush(default = 9223372036854775808)]
+  |                      ^^^^^^^^^^^^^^^^^^^

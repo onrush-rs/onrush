@@ -1,0 +1,88 @@
+name: release guard
+
+# Runs only when a version tag is pushed. `ci.yml` triggers on `main` pushes and
+# pull requests, so nothing in CI looked at a tag until this existed.
+#
+# What this catches: the tag being cut must match the version the CLI stamps into
+# every scaffold. `release_tag()` derives that pin from CARGO_PKG_VERSION, so
+# tagging before bumping publishes a tag whose CLI pins the *previous* release —
+# `rush new` from it then builds an app against older code and fails with errors
+# the user cannot attribute. That happened at v0.6.1 and v0.7.0; both were
+# withdrawn rather than re-tagged, because moving a published tag is worse than
+# marking one bad.
+#
+# `scaffold-smoke` cannot catch it: it compiles the generators against the
+# workspace at HEAD, never against the tag they will pin.
+#
+# This is a backstop, not the primary defence. A tag that fails here is already
+# published — run `just release-check vX.Y.Z` *before* tagging, which is the same
+# script and catches it while a fix is still cheap. RELEASING.md step 5 says so.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Release validation runs on fresh hosted workers without shared caches.
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  pins:
+    name: version and pin consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Needed for `cargo metadata`, which is how the script reads the version
+      # rustc will actually compile into the CLI (resolving
+      # `version.workspace = true`) rather than trusting a grep of the manifest.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Check the tag against the pin the CLI emits
+        run: ./scripts/check-release-pins.sh "$GITHUB_REF_NAME"
+
+  emitted-pin:
+    name: scaffolded pin matches the tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
+
+      - name: Build the CLI
+        run: cargo build -p onrush-cli
+
+      # Belt and braces over the `pins` job, and the reason it earns its build
+      # time: that job reasons about `release_tag()` from the version, while this
+      # one reads what a scaffold actually contains. Unit tests already assert
+      # the generators pin `release_tag()`, and the `pins` job asserts
+      # `release_tag()` matches the tag — this proves the composition end to end,
+      # against the commit the tag really points at, which is the one thing no
+      # test can do from `main`.
+      - name: Scaffold an app and read its pin
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/target/debug/rush" new pincheck
+          echo "--- pincheck/Cargo.toml onrush pins ---"
+          expected_revision=$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)
+          python3 - "$expected_revision" <<'PYCODE'
+          import sys, tomllib
+          with open("pincheck/Cargo.toml", "rb") as source:
+              manifest = tomllib.load(source)
+          pins = [dependency for section in ("dependencies", "dev-dependencies")
+                  for name, dependency in manifest.get(section, {}).items()
+                  if name.startswith("onrush")]
+          assert pins and all(pin.get("rev") == sys.argv[1] and "tag" not in pin for pin in pins), pins
+          PYCODE

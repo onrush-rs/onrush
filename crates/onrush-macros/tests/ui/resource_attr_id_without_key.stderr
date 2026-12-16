@@ -1,0 +1,5 @@
+error: this `id` field has no `#[key]`, and `#[onrush::resource]` would insert one named `id`: mark it `#[key] #[auto]` (the key must be named `id`), or remove it to get the inserted key
+ --> tests/ui/resource_attr_id_without_key.rs:5:5
+  |
+5 |     id: i64,
+  |     ^^

@@ -1,0 +1,5 @@
+error: duplicate `default` — declared earlier on this field; remove one (a repeated bound would otherwise silently keep only the last value)
+ --> tests/ui/default_duplicate.rs:9:25
+  |
+9 |     #[rush(default = 1, default = 2)]
+  |                         ^^^^^^^

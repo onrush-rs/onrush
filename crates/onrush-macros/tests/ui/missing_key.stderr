@@ -1,0 +1,13 @@
+error: model must either have a struct-level `#[key]` attribute or at least one field-level `#[key]` attribute
+ --> tests/ui/missing_key.rs:6:1
+  |
+6 | / struct NoKey {
+7 | |     title: String,
+8 | | }
+  | |_^
+
+error: #[derive(Resource)] requires a `#[key]` field — the primary key, which is excluded from the writable (mass-assignable) attributes
+ --> tests/ui/missing_key.rs:6:8
+  |
+6 | struct NoKey {
+  |        ^^^^^

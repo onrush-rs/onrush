@@ -1,0 +1,5 @@
+error: action `publish` must return `Result<Changeset<Self>>`: an action returns the changeset of its own resource
+  --> tests/ui/typed_changeset_bare_action_return.rs:25:45
+   |
+25 |     fn publish(&self) -> onrush_orm::Result<Changeset> {
+   |                                             ^^^^^^^^^

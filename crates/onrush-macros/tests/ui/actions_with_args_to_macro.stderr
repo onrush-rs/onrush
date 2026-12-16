@@ -1,0 +1,13 @@
+error: #[onrush::actions] takes no arguments
+  --> tests/ui/actions_with_args_to_macro.rs:18:11
+   |
+18 | #[actions(all)]
+   |           ^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_with_args_to_macro.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

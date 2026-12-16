@@ -1,0 +1,5 @@
+error: #[rush(min = 0.10, max = 0.099)] is contradictory — min must be <= max, or no value could ever pass validation
+ --> tests/ui/decimal_min_over_max.rs:9:12
+  |
+9 |     #[rush(min = 0.10, max = "0.099")]
+  |            ^^^

@@ -1,0 +1,5 @@
+error: #[rush(scale = N)] takes 0 to 28: a `Decimal` has at most 28 decimal places
+ --> tests/ui/scale_too_big.rs:9:20
+  |
+9 |     #[rush(scale = 29)]
+  |                    ^^

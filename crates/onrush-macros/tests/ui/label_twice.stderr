@@ -1,0 +1,5 @@
+error: a resource has one #[rush(label)] column: it names a row in a `<select>`
+  --> tests/ui/label_twice.rs:10:12
+   |
+10 |     #[rush(label)]
+   |            ^^^^^

@@ -1,0 +1,5 @@
+error: cannot find macro `p` in this scope
+  --> tests/ui/routes_p_removed.rs:13:13
+   |
+13 |     let _ = p!("/widgets"); // removed in 0.23
+   |             ^

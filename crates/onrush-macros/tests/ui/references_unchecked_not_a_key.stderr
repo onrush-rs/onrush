@@ -1,0 +1,5 @@
+error: #[rush(references_unchecked)] belongs on the foreign-key column of a `#[belongs_to(key = ..)]` relation: it turns off the check that a key sent by a client names a row the actor can read
+ --> tests/ui/references_unchecked_not_a_key.rs:8:12
+  |
+8 |     #[rush(references_unchecked)]
+  |            ^^^^^^^^^^^^^^^^^^^^

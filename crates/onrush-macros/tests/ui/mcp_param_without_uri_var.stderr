@@ -1,0 +1,11 @@
+error: uri template declares {id} but the function has no `id` parameter
+ --> tests/ui/mcp_param_without_uri_var.rs:7:22
+  |
+7 | #[mcp_resource(uri = "note://{id}")]
+  |                      ^^^^^^^^^^^^^
+
+error: parameter `note_id` does not appear in the uri template — rename it to a template variable or add {note_id}
+ --> tests/ui/mcp_param_without_uri_var.rs:8:19
+  |
+8 | async fn one_note(note_id: i64) -> onrush_core::Result<String> {
+  |                   ^^^^^^^

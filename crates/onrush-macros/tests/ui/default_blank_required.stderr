@@ -1,0 +1,5 @@
+error: the default is blank, but the field is `required`: a blank value is refused, so the default would never create a row
+ --> tests/ui/default_blank_required.rs:9:22
+  |
+9 |     #[rush(required, default = " ")]
+  |                      ^^^^^^^

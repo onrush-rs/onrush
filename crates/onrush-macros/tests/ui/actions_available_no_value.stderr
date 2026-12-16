@@ -1,0 +1,5 @@
+error: `available` names a fn of the row: `#[action(available = Self::is_open)]`
+  --> tests/ui/actions_available_no_value.rs:19:23
+   |
+19 |     #[action(available)]
+   |                       ^

@@ -1,0 +1,36 @@
+[package]
+name = "onrush-channels"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "rush Channels — a thin JSON-over-WebSocket layer on top of onrush-pubsub, for SPA/mobile/non-browser clients that don't want LiveView's server-rendered HTML."
+
+[dependencies]
+onrush-core = { workspace = true }
+onrush-pubsub = { workspace = true }
+onrush-web = { workspace = true }
+
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+axum = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+# `FutureExt` isn't needed here (unlike onrush-live): channel handlers are plain
+# data in/out, no app-supplied callback to `catch_unwind` around.
+
+[dev-dependencies]
+# The ws integration test drives a real upgrade + join through axum's server —
+# tokio-tungstenite is what axum's own ws feature builds on, no new tree (same
+# choice onrush-live's own ws test makes).
+tokio-tungstenite = "0.30"
+tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
+onrush-orm = { path = "../onrush-orm" }
+# Only for the bearer-token test's hand-rolled BearerVerifier impl.
+async-trait = { workspace = true }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }

@@ -1,0 +1,30 @@
+warning: unused imports: `Access`, `Filter`, and `Result`
+ --> tests/ui/policy_access_wrong_return.rs:4:18
+  |
+4 | use onrush_orm::{Access, Filter, Result};
+  |                  ^^^^^^  ^^^^^^  ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0308]: mismatched types
+  --> tests/ui/policy_access_wrong_return.rs:21:5
+   |
+21 |     fn may_destroy(actor: &Actor, post: &Post) -> bool {
+   |     ^^^^^^^^^^^^^^ expected fn pointer, found fn item
+   |
+   = note: expected fn pointer `for<'a, 'b> fn(&'a onrush_orm::Actor, &'b Post) -> Access`
+                 found fn item `for<'a, 'b> fn(&'a onrush_orm::Actor, &'b Post) -> bool {Post::may_destroy}`
+
+warning: unused variable: `actor`
+  --> tests/ui/policy_access_wrong_return.rs:21:20
+   |
+21 |     fn may_destroy(actor: &Actor, post: &Post) -> bool {
+   |                    ^^^^^ help: if this is intentional, prefix it with an underscore: `_actor`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `post`
+  --> tests/ui/policy_access_wrong_return.rs:21:35
+   |
+21 |     fn may_destroy(actor: &Actor, post: &Post) -> bool {
+   |                                   ^^^^ help: if this is intentional, prefix it with an underscore: `_post`

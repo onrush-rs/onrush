@@ -1,0 +1,22 @@
+{% extends "onrush:layout" %}
+{% block content %}
+<style>
+  .container > form > button,
+  .container > form > a {
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .container > form > button {
+    margin-top: 1.5rem;
+    padding: 0.7rem 1.6rem;
+  }
+  .container > form > a {
+    margin-top: 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+</style>
+<h1>{{ title }}</h1>
+{{ form }}
+{% endblock %}

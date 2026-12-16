@@ -1,0 +1,17 @@
+error: #[rush(min)] on a framework-managed timestamp column validates nothing: the server stamps #[rush(created_at)]/#[rush(updated_at)] from its own clock, so the column is never cast or validated as client input — drop the constraint
+  --> tests/ui/constraint_on_managed.rs:13:24
+   |
+13 |     #[rush(created_at, min = 0)]
+   |                        ^^^
+
+error: #[rush(required)] on a framework-managed timestamp column validates nothing: the server stamps #[rush(created_at)]/#[rush(updated_at)] from its own clock, so the column is never cast or validated as client input — drop the constraint
+  --> tests/ui/constraint_on_managed.rs:15:24
+   |
+15 |     #[rush(updated_at, required)]
+   |                        ^^^^^^^^
+
+error: #[rush(required)] on the #[rush(soft_delete)] marker column validates nothing: the server stamps it on `destroy`/`restore`, so it is never cast or validated as client input — drop the constraint
+  --> tests/ui/constraint_on_managed.rs:17:25
+   |
+17 |     #[rush(soft_delete, required)]
+   |                         ^^^^^^^^

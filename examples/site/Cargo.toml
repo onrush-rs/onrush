@@ -1,0 +1,19 @@
+[package]
+name = "site"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "The rush marketing site — built with rush itself."
+
+[dependencies]
+onrush = { path = "../../crates/onrush" }
+tokio = { workspace = true, features = ["full"] }
+toasty = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+# `assert_paths_reachable`/`assert_templates_link_to_known_paths` (verified paths,
+# router + template halves) and `TestClient` for the plain GET 200 checks — see
+# `tests/verified_paths.rs`.
+onrush-test = { workspace = true }

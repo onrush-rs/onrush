@@ -1,0 +1,5 @@
+error: `label_with` and `#[rush(label)]` both name a row: keep one (`label_with` builds the text from the whole row, `label` reads one text column)
+ --> tests/ui/display_label_with_and_label.rs:8:8
+  |
+8 | #[rush(label_with = name_of)]
+  |        ^^^^^^^^^^

@@ -1,0 +1,49 @@
+[package]
+name = "onrush-macros"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Procedural macros for rush — #[derive(Resource)] (single-source-of-truth resources)."
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "3", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"
+proc-macro-crate = "3"
+
+[dev-dependencies]
+# The derive's behavior is exercised end-to-end by onrush-orm's integration tests
+# (a dev-dependency cycle, which cargo permits); the suite here pins the macro's
+# *diagnostics* with trybuild compile-fail cases. trybuild is pinned exactly because
+# .stderr expectations are sensitive to its normalization rules.
+trybuild = "=1.0.118"
+onrush-orm = { path = "../onrush-orm" }
+toasty = { workspace = true }
+# The MCP authoring macros' ui cases (tests/ui/mcp_*.rs) expand against the real
+# runtime crate, same dev-dependency-cycle arrangement as onrush-orm above.
+onrush-mcp = { path = "../onrush-mcp" }
+onrush-core = { path = "../onrush-core" }
+# The #[memoize] ui cases expand against the real MemoCache/macro_support runtime,
+# same dev-dependency-cycle arrangement as onrush-orm/onrush-mcp above.
+onrush-web = { path = "../onrush-web" }
+# The deprecation ui cases (tests/ui/deprecated_*.rs) call the deprecated onrush-auth
+# accessors, same dev-dependency-cycle arrangement as above.
+onrush-auth = { path = "../onrush-auth" }
+# The 0.21 removal ui case (tests/ui/removed_0_21_aliases.rs) pins the errors for the removed
+# `live_mount`/`live_mount_with`, same dev-dependency-cycle arrangement as above.
+onrush-live = { path = "../onrush-live" }
+# For the `AppState::new` needed to build the #[memoize] ui cases' AppState arguments.
+onrush-pubsub = { path = "../onrush-pubsub" }
+tokio = { workspace = true, features = ["rt", "macros"] }
+# `ServiceExt::oneshot`, driving the router `tests/ui/pass/routes_basic.rs` builds
+# from a `routes!` declaration against a real (in-memory) request.
+tower = { workspace = true }

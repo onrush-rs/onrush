@@ -1,0 +1,5 @@
+error: the default 1.234 has more decimal places than `scale = 2`: a create would refuse it
+ --> tests/ui/default_scale_places.rs:9:23
+  |
+9 |     #[rush(scale = 2, default = "1.234")]
+  |                       ^^^^^^^

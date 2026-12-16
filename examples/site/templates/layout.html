@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 32'%3E%3Cpath fill='%237454ef' d='M2 25 14 6h9L11 25ZM15 25 27 6h7L22 25Z'/%3E%3C/svg%3E">
+  <title>{{ title }}</title>
+  <meta name="description" content="Use Rust resources to build HTML pages, JSON APIs and MCP tools with shared access rules.">
+  <style>{% include "partials/site.css" %}</style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  {% include "partials/nav.html" %}
+  <main id="main">{% block content %}{% endblock %}</main>
+  {% include "partials/footer.html" %}
+</body>
+</html>

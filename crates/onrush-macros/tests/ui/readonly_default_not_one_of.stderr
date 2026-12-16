@@ -1,0 +1,11 @@
+error: the default "draft" is not in `one_of = ["open", "paid"]`
+  --> tests/ui/readonly_default_not_one_of.rs:10:49
+   |
+10 |     #[rush(readonly, one_of = ["open", "paid"], default = "draft")]
+   |                                                 ^^^^^^^
+
+error: the default 0 is below `min = 1`
+  --> tests/ui/readonly_default_not_one_of.rs:12:31
+   |
+12 |     #[rush(readonly, min = 1, default = 0)]
+   |                               ^^^^^^^

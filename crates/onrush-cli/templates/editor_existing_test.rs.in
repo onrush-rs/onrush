@@ -1,0 +1,15 @@
+use onrush::prelude::*;
+use onrush_test::TestClient;
+
+// Use your own fixtures to exercise signed-in writes with real field values.
+#[tokio::test]
+async fn editor_requires_sign_in() -> Result<()> {
+    let repo = Repo::builder().register_all().connect("sqlite::memory:").await?;
+    repo.sync_schema().await?;
+    let app = Onrush::new(Config::for_test(), repo).templates("templates").startup().await?;
+    let state = app.state().clone();
+    let router = PolicyRouter::browser(__APP__::routes(), state.clone());
+    let client = TestClient::from_final(app.final_router(router).await?, state);
+    client.get("/__PATH__/new").await.assert_status(401);
+    Ok(())
+}

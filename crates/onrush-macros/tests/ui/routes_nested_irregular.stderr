@@ -1,0 +1,5 @@
+error: routes!: cannot derive the parent placeholder from `/staff` (it does not look like a regular plural); name it: `resources "/staff" => … as <name>_id { … }` — and read the parent with `conn.record_at::<Parent>("<name>_id")`
+  --> tests/ui/routes_nested_irregular.rs:20:15
+   |
+20 |     resources "/staff" => StaffController {
+   |               ^^^^^^^^

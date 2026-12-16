@@ -1,0 +1,5 @@
+error: #[rush(default = ..)] cannot combine with #[rush(actor)] (the server stamps the owner); drop one of them
+ --> tests/ui/default_actor.rs:9:19
+  |
+9 |     #[rush(actor, default = 1)]
+  |                   ^^^^^^^

@@ -1,0 +1,21 @@
+error[E0277]: this column is not mass-assignable: `cast` cannot copy it from params
+  --> tests/ui/writability_cast_tuple.rs:25:66
+   |
+25 |     let _ = Changeset::<Post>::new().cast(&params, (Post::TITLE, Post::AUTHOR_ID));
+   |                                      ----                        ^^^^^^^^^^^^^^^ not a writable input column
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `MassAssignable` is not implemented for `ServerSet`
+   = note: `cast` copies only the writable columns; set a `readonly`, `private`, `actor`, `parent` or attachment column server-side with `put`; the server writes a managed column (key, timestamps, `soft_delete`, `skip`) itself
+help: the trait `MassAssignable` is implemented for `Writable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl MassAssignable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `(FieldRef<Post, std::string::String>, FieldRef<Post, onrush_orm::prelude::Uuid, ServerSet>)` to implement `CastList<Post>`
+note: required by a bound in `onrush_orm::Changeset::<R>::cast`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn cast(self, params: &BTreeMap<String, String>, fields: impl CastList<R>) -> Self {
+   |                                                                       ^^^^^^^^^^^ required by this bound in `Changeset::<R>::cast`

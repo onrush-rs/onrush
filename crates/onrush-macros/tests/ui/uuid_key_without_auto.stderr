@@ -1,0 +1,5 @@
+error: #[derive(Resource)] needs `#[auto]` on a `Uuid` `#[key]` — onrush never writes the key, so toasty must mint it (`#[auto]` gives a v7 uuid): `#[key] #[auto] id: Uuid`
+ --> tests/ui/uuid_key_without_auto.rs:8:5
+  |
+8 |     id: Uuid,
+  |     ^^

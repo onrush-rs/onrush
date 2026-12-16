@@ -1,0 +1,11 @@
+error: #[rush(datetime)] marks an `i64` column (Unix epoch seconds), so it can't apply to this field's type — declare the column as `i64` (or `Option<i64>`)
+  --> tests/ui/typed_marker_on_wrong_type.rs:14:12
+   |
+14 |     #[rush(datetime)]
+   |            ^^^^^^^^
+
+error: #[rush(decimal)] marks an `i64` column (a fixed-point amount in hundredths), so it can't apply to this field's type — declare the column as `i64` (or `Option<i64>`)
+  --> tests/ui/typed_marker_on_wrong_type.rs:16:12
+   |
+16 |     #[rush(decimal)]
+   |            ^^^^^^^

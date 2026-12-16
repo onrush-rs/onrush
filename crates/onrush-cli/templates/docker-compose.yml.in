@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    ports:
+      - "4321:4321"
+    environment:
+      # Required in production — `rush gen secret` prints a fresh one. Compose
+      # substitutes it from your shell/`.env`; unset fails the run instead of
+      # silently booting with no secret. `$$(` (not `$(`) escapes Compose's own
+      # interpolation so the hint text survives instead of being mangled.
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE, e.g. `export SECRET_KEY_BASE=$$(rush gen secret)`}
+      DATABASE_URL: sqlite:/data/__APP_SNAKE__.db
+      RUSH_ENV: production
+      # The public origin users open (scheme + host, no path). Live views, channels
+      # and MCP reject requests from any other origin, so unset fails the run.
+      RUSH_HOST: ${RUSH_HOST:?set RUSH_HOST to the public origin, e.g. `export RUSH_HOST=https://example.com`}
+    volumes:
+      - db-data:/data
+    restart: unless-stopped
+
+volumes:
+  db-data:

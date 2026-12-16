@@ -1,0 +1,46 @@
+error[E0277]: this column is managed by the framework: a changeset cannot set it
+  --> tests/ui/writability_rule_managed.rs:24:56
+   |
+24 |     let _ = Changeset::<Post>::new().validate_required(Post::CREATED_AT);
+   |                                      ----------------- ^^^^^^^^^^^^^^^^ a managed column (`#[key]`, `created_at`, `updated_at`, `soft_delete` or `skip`)
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `Settable` is not implemented for `Managed`
+   = note: the server writes this column itself, so a changeset cannot set, cast or validate it; for a deliberate server-side write use `repo.db()` and say why in a comment
+help: the following other types implement trait `Settable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl Settable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `Writable`
+   | impl Settable for ServerSet {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `ServerSet`
+   = note: required for `FieldRef<Post, i64, Managed>` to implement `FieldList<Post>`
+note: required by a bound in `onrush_orm::Changeset::<R>::validate_required`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn validate_required(self, fields: impl FieldList<R>) -> Self {
+   |                                                 ^^^^^^^^^^^^ required by this bound in `Changeset::<R>::validate_required`
+
+error[E0277]: this column is managed by the framework: a changeset cannot set it
+  --> tests/ui/writability_rule_managed.rs:25:54
+   |
+25 |     let _ = Changeset::<Post>::new().validate_length(Post::NOTE, Some(1), None);
+   |                                      --------------- ^^^^^^^^^^ a managed column (`#[key]`, `created_at`, `updated_at`, `soft_delete` or `skip`)
+   |                                      |
+   |                                      required by a bound introduced by this call
+   |
+   = help: the trait `Settable` is not implemented for `Managed`
+   = note: the server writes this column itself, so a changeset cannot set, cast or validate it; for a deliberate server-side write use `repo.db()` and say why in a comment
+help: the following other types implement trait `Settable`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl Settable for Writable {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ `Writable`
+   | impl Settable for ServerSet {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `ServerSet`
+note: required by a bound in `onrush_orm::Changeset::<R>::validate_length`
+  --> $WORKSPACE/crates/onrush-orm/src/changeset.rs
+   |
+   |     pub fn validate_length<T: TextLike, W: Settable>(
+   |                                            ^^^^^^^^ required by this bound in `Changeset::<R>::validate_length`

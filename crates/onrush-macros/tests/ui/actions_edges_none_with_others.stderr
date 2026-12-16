@@ -1,0 +1,13 @@
+error: `none` means no edge, so it cannot be listed beside other edges; write `edges(none)` alone, or list only the edges that project the action
+  --> tests/ui/actions_edges_none_with_others.rs:19:20
+   |
+19 |     #[action(edges(none, json))]
+   |                    ^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_edges_none_with_others.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

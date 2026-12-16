@@ -1,0 +1,15 @@
+error[E0308]: mismatched types
+  --> tests/ui/action_run_with_wrong_input.rs:34:52
+   |
+34 |     let _ = repo.run_with(Post::ACTION_SNOOZE, id, &Other { days: 1 }).await;
+   |                  --------                          ^^^^^^^^^^^^^^^^^^ expected `&Snooze`, found `&Other`
+   |                  |
+   |                  arguments to this method are incorrect
+   |
+   = note: expected reference `&Snooze`
+              found reference `&Other`
+note: method defined here
+  --> $WORKSPACE/crates/onrush-orm/src/action.rs
+   |
+   |     pub async fn run_with<R: Actions, I: ActionInput>(
+   |                  ^^^^^^^^

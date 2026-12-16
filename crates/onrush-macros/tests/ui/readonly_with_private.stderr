@@ -1,0 +1,5 @@
+error: #[rush(readonly)] cannot combine with #[rush(private)] (private hides the column from output; readonly keeps it serialized); drop one of them
+ --> tests/ui/readonly_with_private.rs:9:12
+  |
+9 |     #[rush(readonly, private)]
+  |            ^^^^^^^^

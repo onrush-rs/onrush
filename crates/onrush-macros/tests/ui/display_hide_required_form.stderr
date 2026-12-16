@@ -1,0 +1,5 @@
+error: #[rush(hide(form))] on a `required` column with no `default`: no form could send it, so every create would fail. Add `default = ..`, make the column `readonly` and `put` it, or keep it in the form
+ --> tests/ui/display_hide_required_form.rs:8:22
+  |
+8 |     #[rush(required, hide(form))]
+  |                      ^^^^

@@ -1,0 +1,5 @@
+error: #[rush(decimal)] marks an `i64` column of minor units (cents). A `Decimal` field is already exact and needs no marker: drop `#[rush(decimal)]`, or declare the field as `i64` to keep cents
+  --> tests/ui/decimal_marker_on_decimal.rs:12:12
+   |
+12 |     #[rush(decimal)]
+   |            ^^^^^^^

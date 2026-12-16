@@ -1,0 +1,5 @@
+error: the default "c" is not in `one_of = ["a", "b"]`
+ --> tests/ui/default_not_one_of.rs:9:33
+  |
+9 |     #[rush(one_of = ["a", "b"], default = "c")]
+  |                                 ^^^^^^^

@@ -1,0 +1,13 @@
+error: this struct declares its own `#[key]`, so `id = ..` has nothing to insert: remove the argument
+ --> tests/ui/resource_attr_id_with_key.rs:4:24
+  |
+4 | #[onrush_orm::resource(id = uuid)]
+  |                        ^^
+
+warning: unused import: `onrush_orm::uuid::Uuid`
+ --> tests/ui/resource_attr_id_with_key.rs:2:5
+  |
+2 | use onrush_orm::uuid::Uuid;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

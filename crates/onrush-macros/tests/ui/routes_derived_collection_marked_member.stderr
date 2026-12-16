@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: routes!: action `publish` is a member action (it takes `&self`): list it as `actions publish`, without `collection` (that marks an action with no `&self`, mounted at `POST <base>/publish`)
+  --> tests/ui/routes_derived_collection_marked_member.rs:32:61
+   |
+32 |     resources "/posts" => derived Post { actions collection publish; };
+   |                                                             ^^^^^^^ evaluation of `routes::_` failed here

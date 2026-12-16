@@ -1,0 +1,5 @@
+error: #[rush(default = ..)] cannot combine with #[rush(private)] (a secret has no default value; set it with `create_with`); drop one of them
+ --> tests/ui/default_private.rs:9:21
+  |
+9 |     #[rush(private, default = "x")]
+  |                     ^^^^^^^

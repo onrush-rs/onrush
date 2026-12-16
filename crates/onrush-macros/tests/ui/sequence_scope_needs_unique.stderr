@@ -1,0 +1,5 @@
+error: #[rush(sequence(scope = shop_id))] needs `#[unique(shop_id, number)]` on the struct: the database must refuse a repeated number in one scope
+ --> tests/ui/sequence_scope_needs_unique.rs:9:12
+  |
+9 |     #[rush(sequence(scope = shop_id))]
+  |            ^^^^^^^^

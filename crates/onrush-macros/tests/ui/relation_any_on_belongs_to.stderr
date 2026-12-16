@@ -1,0 +1,8 @@
+error[E0599]: no method named `any` found for struct `RelationRef<Comment, Post>` in the current scope
+  --> tests/ui/relation_any_on_belongs_to.rs:31:27
+   |
+31 |     let _ = Comment::POST.any(Post::TITLE.eq("x"));
+   |                           ^^^ method not found in `RelationRef<Comment, Post>`
+   |
+   = note: the method was found for
+           - `RelationRef<M, T, ManyRel>`

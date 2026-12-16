@@ -1,0 +1,13 @@
+[package]
+name = "depth-guard"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Regression guard for rustc's query depth limit: one resource with five derived actions, two nested derived children and an admin mount, compiled as an app binary (see src/lib.rs)."
+
+[dependencies]
+onrush = { path = "../../crates/onrush", features = ["introspect", "dev-agent", "auth", "mailer", "jobs", "mcp", "json", "admin", "i18n", "i18n-error-pages"] }
+tokio = { workspace = true, features = ["full"] }
+
+[dev-dependencies]
+onrush-test = { workspace = true }

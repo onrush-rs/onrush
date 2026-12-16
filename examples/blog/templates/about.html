@@ -1,0 +1,6 @@
+{% extends "onrush:layout" %}
+{% block content %}
+<h1>About this app</h1>
+<p>This page is dynamically defined but its content is static, so rush renders it once and serves a cached copy after that — check the <code>x-rush-cache</code> response header.</p>
+<p><a href="{{ path('/') }}">← Home</a></p>
+{% endblock %}

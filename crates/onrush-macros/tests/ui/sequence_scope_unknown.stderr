@@ -1,0 +1,5 @@
+error: `scope = shop` names no field of this struct
+ --> tests/ui/sequence_scope_unknown.rs:8:12
+  |
+8 |     #[rush(sequence(scope = shop))]
+  |            ^^^^^^^^

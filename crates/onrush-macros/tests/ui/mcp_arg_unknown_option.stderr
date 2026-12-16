@@ -1,0 +1,5 @@
+error: unknown #[arg] option; expected `description = "…"`
+ --> tests/ui/mcp_arg_unknown_option.rs:6:22
+  |
+6 | async fn greet(#[arg(example = "bob")] name: String) -> onrush_core::Result<String> {
+  |                      ^^^^^^^^^^^^^^^

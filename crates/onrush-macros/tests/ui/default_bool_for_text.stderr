@@ -1,0 +1,5 @@
+error: a text field takes a string literal: `default = "draft"`
+ --> tests/ui/default_bool_for_text.rs:9:22
+  |
+9 |     #[rush(default = true)]
+  |                      ^^^^

@@ -1,0 +1,41 @@
+<header class="rush-header admin-header">
+  <div class="container">
+    <a class="brand" href="{{ admin.home | sanitize_url }}">{{ rush_ui.admin_title }}</a>
+    <span class="admin-resource-name">{{ resource.plural }}</span>
+    {% if resource.parent_url %}<a class="admin-parent" href="{{ resource.parent_url | sanitize_url }}">{{ rush_ui.admin_back_to_parent }}</a>{% endif %}
+  </div>
+</header>
+<aside class="admin-actor admin-actor--{{ admin.mode }}" role="status" aria-label="{{ rush_ui.admin_acting_actor }}">
+  <div class="container">
+    <p class="admin-actor-banner">{{ rush_ui.admin_acting_as }} <strong>{% if admin.acting_anonymous %}{{ rush_ui.admin_anonymous }}{% else %}{{ admin.acting }}{% endif %}</strong> ({{ rush_ui.admin_you_are }} <strong>{% if admin.real_anonymous %}{{ rush_ui.admin_anonymous }}{% else %}{{ admin.real }}{% endif %}</strong>){% if admin.impersonating %} <span class="admin-actor-flag">{{ rush_ui.admin_impersonating }}</span>{% endif %}</p>
+    <div class="admin-actor-controls">
+      <form method="post" action="{{ admin.switch_url | sanitize_url }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="return" value="{{ admin.return_to }}">
+        <input type="hidden" name="mode" value="self">
+        <button type="submit">{{ rush_ui.admin_reset_to_myself }}</button>
+      </form>
+      <form method="post" action="{{ admin.switch_url | sanitize_url }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="return" value="{{ admin.return_to }}">
+        <input type="hidden" name="mode" value="anonymous">
+        <button type="submit">{{ rush_ui.admin_act_anonymous }}</button>
+      </form>
+      {% if admin.can_impersonate %}
+      <form method="post" action="{{ admin.switch_url | sanitize_url }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="return" value="{{ admin.return_to }}">
+        <input type="hidden" name="mode" value="user">
+        {% if admin.choices %}
+        <label>{{ rush_ui.admin_act_as }} <select name="choice">{% for c in admin.choices %}
+          <option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+        </select></label>
+        {% else %}
+        <label>{{ rush_ui.admin_act_as_user_id }} <input type="text" name="user_id" required autocomplete="off" placeholder="{{ rush_ui.admin_user_id_hint }}"></label>
+        {% endif %}
+        <button type="submit">{{ rush_ui.admin_switch }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</aside>

@@ -1,0 +1,23 @@
+error[E0277]: #[rush(min_length/max_length/email/url/one_of)] is a text constraint, but this field is `i64`
+  --> tests/ui/email_on_int.rs:10:12
+   |
+10 |     count: i64,
+   |            ^^^ the trait `TextConstraint` is not implemented for `i64`
+   |
+   = note: `min_length`/`max_length`/`email`/`url`/`one_of` apply to `String` fields (and `Option<String>`); to constrain a numeric range, use `min`/`max` instead
+help: the following other types implement trait `TextConstraint`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl TextConstraint for String {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::string::String`
+   | impl<T: TextConstraint> TextConstraint for Option<T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::option::Option<T>`
+note: required by a bound in `__rush_assert_text_constraint`
+  --> tests/ui/email_on_int.rs:4:32
+   |
+ 4 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^ required by this bound in `__rush_assert_text_constraint`
+...
+ 9 |     #[rush(email)]
+   |            ----- required by a bound in this function
+   = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)

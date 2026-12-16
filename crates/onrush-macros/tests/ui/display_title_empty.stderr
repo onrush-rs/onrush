@@ -1,0 +1,5 @@
+error: `title` is empty: name the field
+ --> tests/ui/display_title_empty.rs:8:20
+  |
+8 |     #[rush(title = "  ")]
+  |                    ^^^^

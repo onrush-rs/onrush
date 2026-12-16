@@ -1,0 +1,5 @@
+error: `description` is given twice for this parameter
+ --> tests/ui/mcp_arg_description_twice.rs:6:41
+  |
+6 | async fn greet(#[arg(description = "a", description = "b")] name: String) -> onrush_core::Result<String> {
+  |                                         ^^^^^^^^^^^^^^^^^

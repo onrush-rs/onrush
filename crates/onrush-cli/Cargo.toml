@@ -1,0 +1,86 @@
+[package]
+name = "onrush-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "The `rush` command-line tool: scaffold apps, generate resources, and more."
+
+[[bin]]
+name = "rush"
+path = "src/main.rs"
+
+[dependencies]
+rand = { workspace = true }
+base64 = { workspace = true }
+# `rush db migrate|status` run standalone against DATABASE_URL via the same
+# library functions apps use (`onrush_orm::migrations`), on a model-less repo.
+onrush-core = { workspace = true }
+# A migration CLI must speak the production database, so the Postgres driver is
+# built in unconditionally — `rush db migrate|rollback|status` work against a
+# `postgres://…` DATABASE_URL out of the box. This used to be a `default =
+# ["postgres"]` feature forwarding to the same flag, which only meant the
+# "SQLite-only build" it advertised needed `--no-default-features`; the driver
+# selection now lives in one place, `onrush-orm`'s own `postgres` feature.
+onrush-orm = { workspace = true, features = ["postgres"] }
+# `rush assets fingerprint` reuses the exact hashing/manifest code the app itself
+# runs at boot (`onrush_view::assets`) — one implementation, not a CLI-side copy.
+onrush-view = { workspace = true, features = ["asset-digest"] }
+fluent-syntax = { version = "0.12", features = ["json"] }
+unic-langid = "0.9"
+unicode-normalization = "0.1"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+syn = { version = "2", features = ["full"] }
+minijinja = { workspace = true, features = ["unstable_machinery"] }
+regex = "1"
+toml = "1"
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
+# `process`/`signal`/`time`/`sync`/`io-util` are `rush dev`'s: supervising the
+# built app's child process, Ctrl-C/SIGTERM shutdown, build/notify debouncing,
+# and reading cargo's `--message-format=json` build output.
+tokio = { workspace = true, features = [
+    "rt-multi-thread",
+    "process",
+    "signal",
+    "time",
+    "sync",
+    "macros",
+    "io-util",
+] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+# `rush assets vendor`/`checksum` download the remote file to verify against its
+# pinned checksum, and `rush dev` posts to the running app's dev-only reload
+# endpoint after a rebuild or a template-only change. rustls (no OpenSSL/cmake) —
+# same backend the optional onrush-mcp `oauth-external` feature already pulls in,
+# so this isn't a second crypto stack in the dependency tree.
+reqwest = { workspace = true }
+# `rush dev`'s file watcher — see the workspace-level comment on this dependency
+# for why it's not a new addition to the tree.
+notify = { workspace = true }
+ignore = "0.4"
+# Use the same SQLite library as Toasty for live snapshots.
+rusqlite = { version = "0.43", features = ["backup"] }
+tempfile = "3"
+
+# `rush dev` SIGKILLs the app on every rebuild, and a SIGKILLed process runs no
+# destructors — so anything the app itself spawned (the dev agent's `claude`
+# subprocess, most notably) is orphaned unless the signal reaches the whole
+# process *group*. `std` can put a child in its own group
+# (`CommandExt::process_group`) but has no way to signal one, which is the only
+# reason this is here. Already in the lockfile via tokio/mio, so it adds no crate
+# to the tree.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+# "net" is test-only: `dev::reload`'s tests stand up a tiny in-process
+# `TcpListener` to count `notify()`'s HTTP attempts rather than hitting a real
+# `rush dev`-spawned app.
+tokio = { workspace = true, features = ["test-util", "net"] }

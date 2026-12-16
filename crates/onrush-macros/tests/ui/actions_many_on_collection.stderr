@@ -1,0 +1,13 @@
+error: `many` is for a member action (one with `&self`): `draft` is a collection action, which creates one record and takes no ids, so there is nothing to run over a set of them
+  --> tests/ui/actions_many_on_collection.rs:20:33
+   |
+20 |     #[action(args(Post::TITLE), many)]
+   |                                 ^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_many_on_collection.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

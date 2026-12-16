@@ -1,0 +1,5 @@
+error: `list` is listed twice
+ --> tests/ui/operations_repeated.rs:5:25
+  |
+5 | #[rush(operations(list, list))]
+  |                         ^^^^

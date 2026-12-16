@@ -1,0 +1,11 @@
+<div id="post-comments">
+  <h2>{{ total }} {{ "comment" if total == 1 else "comments" }}</h2>
+  <ul id="comments" rush-stream>
+    {% for item in items %}{% include "_comment_item.html" %}{% endfor %}
+  </ul>
+  <p>
+    {% if has_prev %}<button rush-click="prev_page">← Prev</button>{% endif %}
+    Page {{ page }} of {{ total_pages }}
+    {% if has_next %}<button rush-click="next_page">Next →</button>{% endif %}
+  </p>
+</div>

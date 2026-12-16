@@ -1,0 +1,64 @@
+[package]
+name = "onrush-jobs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Database-backed background jobs for onrush — Oban-shaped queues, workers, retries, scheduling, and a test harness, on the app's existing database."
+
+[features]
+default = ["dashboard"]
+# NOTE: there is no `postgres` feature here. The PostgreSQL driver is selected in
+# exactly one place — `onrush-orm`'s own `postgres` feature — and an app turns it
+# on by name through the umbrella (`onrush = { …, features = ["postgres"] }`),
+# which cascades to the single `onrush-orm/postgres` flag for the whole graph,
+# this crate included. The claim SQL then uses `FOR UPDATE SKIP LOCKED`; nothing
+# in app code changes either way. A second forwarding flag here bought nothing
+# (no `cfg(feature = "postgres")` exists anywhere in the tree) and let an app
+# enable one and not the other.
+# The `/dev/jobs` pages: queue health, per-queue breakdown, recent failures, and
+# cancel/retry/prune actions — dev-gated and mounted like the introspection MCP
+# server and the mailer's `/dev/mailbox`. Sending-only binaries (a worker that
+# never serves HTTP) can opt out with `default-features = false`, which drops the
+# whole web stack from the tree; `onrush_jobs::{stats, cancel, retry, prune, ...}`
+# stay available either way (they take no web-layer dependency).
+dashboard = ["dep:onrush-web", "dep:onrush-view", "dep:axum"]
+
+[dependencies]
+onrush-core = { workspace = true }
+# The jobs table lives in the app's existing database: everything goes through the
+# same `Repo` (and its Toasty re-export) the rest of the app uses.
+onrush-orm = { workspace = true }
+
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+# Job timestamps (`inserted_at`/`scheduled_at`/… as fixed-width RFC 3339 UTC strings).
+jiff = { workspace = true }
+# Retry-backoff jitter and worker poll jitter.
+rand = { workspace = true }
+# `rt` to spawn workers (and to shield raw SQL from the SQLite driver's
+# panic-on-prepare path), `time` for poll/backoff sleeps, `sync` for the shutdown
+# watch channel, `macros` for `tokio::select!` in the worker loops.
+tokio = { workspace = true, features = ["rt", "time", "sync", "macros"] }
+# Behind the `dashboard` feature only: `/dev/jobs` needs the router/state types
+# (`Router<AppState>`, the route registry) and the framework page idioms.
+onrush-web = { workspace = true, optional = true }
+onrush-view = { workspace = true, optional = true }
+axum = { workspace = true, optional = true }
+
+[dev-dependencies]
+# Integration tests drive real concurrent runners against file-backed SQLite.
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+# The `dashboard` feature's tests build a real `AppState` and drive the pages
+# through the browser-grade TestClient, the way an app would (dev-deps can't be
+# optional; the dashboard module itself is `#[cfg(feature = "dashboard")]`).
+onrush-pubsub = { path = "../onrush-pubsub" }
+onrush-test = { path = "../onrush-test" }
+# The catch-up test reads the log line of the runner.
+tracing-subscriber = { workspace = true }

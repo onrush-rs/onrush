@@ -1,0 +1,7 @@
+<mjml>
+  <mj-body>
+    <mj-section><mj-column>
+      <mj-text>Hi {{ danger }}</mj-text>
+    </mj-column></mj-section>
+  </mj-body>
+</mjml>

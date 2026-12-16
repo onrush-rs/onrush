@@ -1,0 +1,5 @@
+error: unexpected end of input, expected nested attribute
+ --> tests/ui/operations_empty.rs:5:19
+  |
+5 | #[rush(operations())]
+  |                   ^

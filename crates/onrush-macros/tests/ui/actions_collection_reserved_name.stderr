@@ -1,0 +1,13 @@
+error: `new` is reserved: it is a path segment of the resource's own routes (`new`, `edit`, `schema`, `live`), which an action's route would shadow; rename the action (e.g. `new_now`, or a more specific verb)
+  --> tests/ui/actions_collection_reserved_name.rs:21:8
+   |
+21 |     fn new() -> Result<Changeset<Self>> {
+   |        ^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_collection_reserved_name.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

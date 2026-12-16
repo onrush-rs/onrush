@@ -1,0 +1,24 @@
+warning: unused imports: `Access` and `Result`
+ --> tests/ui/policy_wrong_filter_resource.rs:4:18
+  |
+4 | use onrush_orm::{Access, Filter, Result};
+  |                  ^^^^^^          ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0308]: mismatched types
+  --> tests/ui/policy_wrong_filter_resource.rs:31:5
+   |
+31 |     fn visible(actor: &Actor) -> Filter<Comment> {
+   |     ^^^^^^^^^^ expected fn pointer, found fn item
+   |
+   = note: expected fn pointer `for<'a> fn(&'a onrush_orm::Actor) -> onrush_orm::Filter<Post>`
+                 found fn item `for<'a> fn(&'a onrush_orm::Actor) -> onrush_orm::Filter<Comment> {Post::visible}`
+
+warning: unused variable: `actor`
+  --> tests/ui/policy_wrong_filter_resource.rs:31:16
+   |
+31 |     fn visible(actor: &Actor) -> Filter<Comment> {
+   |                ^^^^^ help: if this is intentional, prefix it with an underscore: `_actor`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default

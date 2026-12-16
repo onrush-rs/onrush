@@ -1,0 +1,14 @@
+error[E0599]: no associated item named `ACTION_PUBLSH` found for struct `Post` in the current scope
+  --> tests/ui/routes_derived_unknown_action.rs:32:50
+   |
+ 8 | struct Post {
+   | ----------- associated item `ACTION_PUBLSH` not found for this struct
+...
+32 |     resources "/posts" => derived Post { actions publsh; };
+   |                                                  ^^^^^^ associated item not found in `Post`
+   |
+help: there is an associated constant `ACTION_PUBLISH` with a similar name
+   |
+32 -     resources "/posts" => derived Post { actions publsh; };
+32 +     resources "/posts" => derived Post { actions ACTION_PUBLISH; };
+   |

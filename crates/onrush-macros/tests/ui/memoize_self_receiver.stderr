@@ -1,0 +1,5 @@
+error: #[memoize] does not support methods (a `self` receiver) — extract the body into a plain function that takes `cache: &MemoCache` first
+ --> tests/ui/memoize_self_receiver.rs:9:12
+  |
+9 |     fn get(&self, cache: &onrush_web::MemoCache, id: i64) -> i64 {
+  |            ^^^^^

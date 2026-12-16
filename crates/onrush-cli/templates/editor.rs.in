@@ -1,0 +1,50 @@
+//! The submitted index keeps each error next to its input. It never grants access.
+use onrush::prelude::*;
+
+#[onrush::resource]
+pub struct __NAME__ {
+    #[key] #[auto] pub id: __KEY__,
+    #[rush(actor)] pub owner_id: __KEY__,
+    #[rush(lock_version)] pub revision: i64,
+    #[rush(required)] pub title: String,
+    #[has_many] pub lines: HasMany<__NAME__Line>,
+}
+
+#[onrush::resource]
+#[rush(validate = check_item)]
+pub struct __NAME__Line {
+    #[key] #[auto] pub id: __KEY__,
+    #[rush(lock_version)] pub revision: i64,
+    #[index] #[rush(parent)] pub __MOD___id: __KEY__,
+    #[belongs_to(key = __MOD___id, references = id)] pub __MOD__: BelongsTo<__NAME__>,
+    #[rush(required)] pub category: String,
+    #[rush(required)] pub item: String,
+    #[rush(required, min = 1, default = 1)] pub qty: i64,
+    #[rush(decimal, min = 0, default = 0)] pub unit_price: i64,
+}
+
+// Replace these sample choices. The form and the write rule use the same list.
+const CATALOG: &[(&str, &[&str])] =
+    &[("Office", &["Paper", "Pens"]), ("Travel", &["Train", "Hotel"])];
+
+fn check_item(cs: Changeset<__NAME__Line>) -> Changeset<__NAME__Line> {
+    if let (Some(group), Some(item)) = (cs.get(__NAME__Line::CATEGORY), cs.get(__NAME__Line::ITEM))
+        && !CATALOG.iter().any(|(name, items)| group == *name && items.contains(&item.as_str()))
+    {
+        return cs.add_error(__NAME__Line::ITEM, "Choose an item in this category.");
+    }
+    cs
+}
+
+// Preview only. Prices are in cents. Replace the sample 10% rate with your rule.
+fn totals(_: &Conn, rows: &[Changeset<__NAME__Line>]) -> Vec<(String, String)> {
+    let subtotal = rows.iter().try_fold(0_i64, |sum, row| {
+        let price = row.get(__NAME__Line::UNIT_PRICE).unwrap_or_default();
+        sum.checked_add(price.checked_mul(row.get(__NAME__Line::QTY)?)?)
+    });
+    let Some(subtotal) = subtotal else { return Vec::new() };
+    let tax = subtotal / 10 + i64::from(subtotal % 10 >= 5);
+    let Some(total) = subtotal.checked_add(tax) else { return Vec::new() };
+    [("Subtotal",subtotal),("Tax",tax),("Total",total)].into_iter()
+        .map(|(label,n)| (label.into(),onrush::orm::format_decimal(n))).collect()
+}

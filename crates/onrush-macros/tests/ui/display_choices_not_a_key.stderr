@@ -1,0 +1,5 @@
+error: #[rush(choices = ..)] goes on the key column of a `belongs_to` relation (`#[belongs_to(key = product_id, ..)] product: BelongsTo<Product>`)
+ --> tests/ui/display_choices_not_a_key.rs:8:12
+  |
+8 |     #[rush(choices = some_filter)]
+  |            ^^^^^^^

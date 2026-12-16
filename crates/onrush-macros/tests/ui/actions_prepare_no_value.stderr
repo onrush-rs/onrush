@@ -1,0 +1,13 @@
+error: `prepare` names an async fn: `#[action(prepare = hash_password)]`
+  --> tests/ui/actions_prepare_no_value.rs:19:21
+   |
+19 |     #[action(prepare)]
+   |                     ^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_prepare_no_value.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

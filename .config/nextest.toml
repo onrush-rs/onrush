@@ -1,0 +1,4 @@
+# CI profile: report every failure, not only the first, and name slow tests.
+[profile.ci]
+fail-fast = false
+slow-timeout = { period = "60s" }

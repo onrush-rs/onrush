@@ -1,0 +1,13 @@
+error: `#[onrush::resource]` already derives `Model`: remove it from this `#[derive(..)]` (or drop `#[onrush::resource]` and keep the long form)
+ --> tests/ui/resource_attr_double_derive.rs:6:25
+  |
+6 | #[derive(Clone, toasty::Model)]
+  |                         ^^^^^
+
+warning: unused import: `onrush_orm::prelude::*`
+ --> tests/ui/resource_attr_double_derive.rs:3:5
+  |
+3 | use onrush_orm::prelude::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

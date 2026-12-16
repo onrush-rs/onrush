@@ -1,0 +1,101 @@
+[package]
+name = "onrush-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "The HTTP layer of rush: router, controllers, signed sessions, CSRF, flash, and content-negotiated errors — on axum."
+
+[dependencies]
+# onrush-core implements `IntoResponse` for `onrush_core::Error`, which is what
+# lets one `Result` work in handlers and `main` alike.
+onrush-core = { workspace = true }
+onrush-macros = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-pubsub = { workspace = true }
+onrush-view = { workspace = true }
+
+# `fs` powers the atomic `UploadedFile::persist_to`/`persist_as` helpers; `sync`
+# (mpsc) + `macros` (select!) drive the streaming multipart CSRF scan.
+tokio = { workspace = true, features = ["rt", "net", "signal", "time", "fs", "sync", "macros"] }
+# `ReceiverStream` + chaining for the CSRF scan's probe body and body replay;
+# `sync` additionally brings in `BroadcastStream`, which the dev-only browser
+# reload endpoint (`rush dev`) fans out over.
+tokio-stream = { workspace = true, features = ["sync"] }
+# `multipart` enables the `FormData` upload extractor (multer underneath).
+axum = { workspace = true, features = ["multipart"] }
+tower = { workspace = true }
+# `cors` adds the `CorsLayer` the `cors` middleware wraps (on top of the
+# workspace-default features); the rest come from the workspace dependency.
+tower-http = { workspace = true, features = ["cors"] }
+
+serde.workspace = true
+serde_json.workspace = true
+serde_urlencoded.workspace = true
+minijinja = { workspace = true }
+tracing.workspace = true
+async-trait.workspace = true
+# For Body::size_hint (decide cacheability without buffering oversized bodies).
+http-body = "1"
+http-body-util = "0.1"
+
+# Session signing + CSRF.
+hmac = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+rand = { workspace = true }
+# Per-request correlation ids for the observability middleware.
+uuid = { workspace = true }
+
+# Optional OpenTelemetry trace-context propagation, behind the `otel` feature.
+opentelemetry = { version = "0.32", optional = true }
+tracing-opentelemetry = { version = "0.33", optional = true }
+
+reqwest = { workspace = true, optional = true }
+
+# A separate local history file keeps alert writes off the application database.
+rusqlite = { version = "0.43", features = ["fallible_uint"], optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["param"] }
+
+[features]
+alert-history = ["dep:rusqlite"]
+alert-webhook = ["dep:reqwest"]
+# Dates and numbers of a derived page or the admin print in the locale of the request: forwards to
+# onrush-view's `icu` (ADR 0069). Without a locale resolver the output stays English.
+icu = ["onrush-view/icu"]
+# Propagate inbound W3C trace context onto the per-request span, and enable OTLP
+# span export in onrush-core. Off by default.
+otel = ["onrush-core/otel", "dep:opentelemetry", "dep:tracing-opentelemetry"]
+
+[dev-dependencies]
+tower-http = { workspace = true, features = ["compression-gzip"] }
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "time", "process", "sync"] }
+http-body-util = "0.1"
+# `dev_reload`'s cross-process test spans a real, separately spawned server
+# process and a real TCP client to prove the restart story end to end (see
+# that test's doc) — an in-process `tower::ServiceExt::oneshot` call can't
+# exercise a real socket surviving a real process kill.
+reqwest = { workspace = true }
+toasty = { workspace = true }
+tower = { workspace = true }
+# Captures `tracing` output in the dev-diagnostics integration tests.
+tracing-subscriber = { workspace = true }
+# For the "Controllers & Routing" guide's doctests (`docs/controllers-routing.md`),
+# written the way an application actually imports (`use onrush::prelude::*;`), and
+# `onrush-test`'s `TestClient` for its "Testing routes" section. Both are
+# dev-dependency cycles (onrush and onrush-test each depend on onrush-web
+# normally) — fine for dev-dependencies, never a normal one. See the workspace
+# root's comment on the `onrush` entry.
+onrush = { path = "../onrush" }
+onrush-test = { path = "../onrush-test" }
+
+[target.'cfg(unix)'.dependencies]
+# Only to self-raise SIGTERM in the graceful-shutdown test.
+libc = "0.2"

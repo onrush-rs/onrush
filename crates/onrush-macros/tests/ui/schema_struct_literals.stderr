@@ -1,0 +1,32 @@
+error[E0639]: cannot create non-exhaustive struct using struct expression
+  --> tests/ui/schema_struct_literals.rs:7:13
+   |
+ 7 |       let _ = RelationshipSpec {
+   |  _____________^
+ 8 | |         name: "author",
+ 9 | |         kind: RelKind::BelongsTo,
+10 | |         target: "User",
+11 | |         foreign_key: None,
+12 | |     };
+   | |_____^
+
+error[E0639]: cannot create non-exhaustive struct using struct expression
+  --> tests/ui/schema_struct_literals.rs:13:13
+   |
+13 |       let _ = IdentitySpec {
+   |  _____________^
+14 | |         name: "email",
+15 | |         fields: &["email"],
+16 | |     };
+   | |_____^
+
+error[E0639]: cannot create non-exhaustive struct using struct expression
+  --> tests/ui/schema_struct_literals.rs:17:13
+   |
+17 |       let _ = OutputFieldSpec {
+   |  _____________^
+18 | |         name: "title",
+19 | |         field_type: FieldType::Text,
+20 | |         nullable: false,
+21 | |     };
+   | |_____^

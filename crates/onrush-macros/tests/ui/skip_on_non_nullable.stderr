@@ -1,0 +1,21 @@
+error[E0277]: #[rush(skip)] on the non-nullable type `std::string::String` makes every `create` fail: the generated INSERT never sets a skipped field, and the database rejects the missing column
+  --> tests/ui/skip_on_non_nullable.rs:13:20
+   |
+13 |     internal_note: String,
+   |                    ^^^^^^ the trait `SkippableField` is not implemented for `std::string::String`
+   |
+   = note: make the field `Option<…>` (a nullable column), mark it `#[auto]`, or drop `skip` and set it server-side with `Changeset::put` + `create_with`
+help: the trait `SkippableField` is implemented for `std::option::Option<T>`
+  --> $WORKSPACE/crates/onrush-orm/src/field.rs
+   |
+   | impl<T> SkippableField for Option<T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `__rush_assert_skippable`
+  --> tests/ui/skip_on_non_nullable.rs:5:32
+   |
+ 5 | #[derive(Clone, toasty::Model, Resource)]
+   |                                ^^^^^^^^ required by this bound in `__rush_assert_skippable`
+...
+12 |     #[rush(skip)]
+   |            ---- required by a bound in this function
+   = note: this error originates in the derive macro `Resource` (in Nightly builds, run with -Z macro-backtrace for more info)

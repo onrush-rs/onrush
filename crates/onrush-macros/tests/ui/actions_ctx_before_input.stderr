@@ -1,0 +1,13 @@
+error: action `retire` takes the context last: the order is `(&self, input: &MyInput, ctx: &ActionContext)`, input before context
+  --> tests/ui/actions_ctx_before_input.rs:26:21
+   |
+26 |     async fn retire(&self, ctx: &ActionContext, input: &Reason) -> Result<Changeset<Self>> {
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_ctx_before_input.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

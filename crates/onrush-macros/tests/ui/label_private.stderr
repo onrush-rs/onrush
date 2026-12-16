@@ -1,0 +1,5 @@
+error: #[rush(label)] names a row for everyone who can read it: it cannot be the #[key], a #[rush(private)], #[rush(skip)] or #[rush(attachment)] column, or a relation
+ --> tests/ui/label_private.rs:8:12
+  |
+8 |     #[rush(label, private)]
+  |            ^^^^^

@@ -1,0 +1,13 @@
+error: `many` projects the bulk form of `retire` onto the edges, and `edges(none)` projects it onto none; use `run_many` from Rust, or drop `edges(none)`
+  --> tests/ui/actions_edges_none_many.rs:19:27
+   |
+19 |     #[action(edges(none), many)]
+   |                           ^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_edges_none_many.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

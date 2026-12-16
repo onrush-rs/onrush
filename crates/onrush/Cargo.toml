@@ -1,0 +1,211 @@
+[package]
+name = "onrush"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "rush — a productive, safe, batteries-included web framework for Rust. Rust + Ash, in the shape of Phoenix. This umbrella crate re-exports the whole framework behind one prelude."
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+# Re-exported as `onrush::serde_json` so an app needs no second dependency to
+# build one. The prelude already hands out `Value` (a live view's event payload
+# *is* a `serde_json::Value`), and a prelude that offers a type you cannot
+# construct is not finished — `json!` comes with it.
+serde_json = { workspace = true }
+# Re-exported as `onrush::jiff`: `jobs::enqueue_at`, `Schedule::next_occurrence`,
+# `Mailer::deliver_later_at` and `MailboxEntry::received_at` take or return a
+# `jiff::Timestamp`, so an app can name one without a second, version-matched
+# dependency. Already in the graph through onrush-orm, so it costs no build.
+jiff = { workspace = true }
+onrush-core = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-pubsub = { workspace = true }
+onrush-view = { workspace = true }
+onrush-web = { workspace = true }
+onrush-live = { workspace = true }
+# Presence tracking over PubSub, re-exported as `onrush::presence`. Not optional:
+# it pulls no third-party dependency at all (no iroh, no cluster) — it rides
+# whatever forwarder is registered — so a flag only gated one `pub use`.
+onrush-presence = { workspace = true }
+# JSON-over-WebSocket channels for SPA/mobile clients, re-exported as
+# `onrush::channels`. Not optional for the same reason as presence: it rides the
+# app's PubSub and adds nothing to the dependency graph.
+onrush-channels = { workspace = true }
+# Optional, EXPERIMENTAL (outside the compatibility policy): distributed pub/sub over
+# iroh, behind the `cluster` feature. Kept
+# `optional` so the default umbrella stays iroh-free — only apps that opt in pull
+# the iroh dependency tree. (This is the one clustering flag that earns its keep;
+# presence and channels above do not.)
+onrush-cluster = { workspace = true, optional = true }
+
+# The extension crates. Each is optional and turned on by the same-named feature
+# below, so an app adds one dependency (`onrush`) and a feature name rather than
+# a second `git = …, tag = …` line it then has to keep in lockstep.
+onrush-auth = { workspace = true, optional = true }
+onrush-mailer = { workspace = true, optional = true }
+onrush-jobs = { workspace = true, optional = true }
+onrush-json = { workspace = true, optional = true }
+onrush-mcp = { workspace = true, optional = true }
+onrush-webmcp = { workspace = true, optional = true }
+onrush-admin = { workspace = true, optional = true }
+onrush-i18n = { workspace = true, optional = true }
+onrush-introspect = { workspace = true, optional = true }
+onrush-storage-cloud = { workspace = true, optional = true }
+
+serde = { workspace = true, optional = true }
+
+# Embedded analytics stay out of the web and database crates.
+duckdb = { version = "~1.10506.1", optional = true }
+tokio = { workspace = true, features = ["rt", "sync"], optional = true }
+
+[features]
+# Keep the self-contained build. A machine with libduckdb can skip the C++ build.
+duckdb = ["duckdb-linked", "duckdb/bundled"]
+duckdb-linked = ["dep:duckdb", "dep:tokio"]
+alert-history = ["onrush-web/alert-history", "onrush-introspect?/alert-history"]
+alert-webhook = ["onrush-web/alert-webhook"]
+asset-digest = ["onrush-view/asset-digest"]
+locales = ["i18n-error-pages", "i18n-icu"]
+# Opt-in OpenTelemetry: OTLP span export + W3C trace-context propagation.
+# Enable with `onrush = { version = "...", features = ["otel"] }`, then set
+# `OTEL_EXPORTER_OTLP_ENDPOINT` (and optionally `OTEL_SERVICE_NAME`) at runtime.
+# The `onrush-mcp?/otel` entry only fires when the `mcp` feature is also on — it
+# never drags onrush-mcp in by itself.
+otel = ["onrush-web/otel", "onrush-mcp?/otel"]
+
+# Opt-in PostgreSQL driver. SQLite is the default; enable this and set
+# `DATABASE_URL=postgres://…` to run on Postgres instead. No code changes — Toasty
+# selects the driver from the URL scheme. This is the single name an app enables:
+# it forwards to `onrush-orm`'s one `postgres` flag, which is where the driver is
+# actually selected for the whole graph (background jobs included).
+postgres = ["onrush-orm/postgres"]
+
+# EXPERIMENTAL (outside the compatibility policy). Opt-in distributed pub/sub clustering, re-exporting `onrush-cluster` as
+# `onrush::cluster`. Enabling it pulls iroh in; leaving it off keeps the umbrella
+# (and any app that doesn't opt in) entirely iroh-free. With it on, register a
+# `ClusterNode` against the app's `PubSub` and an ordinary `broadcast` spans every
+# clustered node — no other code changes. See `onrush::cluster`.
+cluster = ["dep:onrush-cluster"]
+
+# ---------------------------------------------------------------------------
+# The extension crates. Each name below turns on one optional dependency and its
+# `onrush::<name>` re-export; an app pays for nothing it doesn't name.
+# ---------------------------------------------------------------------------
+
+# Argon2id password authentication + signed-session login state, plus TOTP
+# two-factor, password reset and email confirmation. `onrush::auth`.
+auth = ["dep:onrush-auth"]
+
+# Composable email: an `Email` builder over a pluggable `MailerAdapter` seam, with
+# logger/memory/sendmail adapters built in. `onrush::mailer`.
+mailer = ["dep:onrush-mailer"]
+
+# Database-backed background jobs (Oban-shaped queues, workers, retries,
+# scheduling) on the app's existing database. `onrush::jobs`.
+jobs = ["dep:onrush-jobs", "dep:serde"]
+
+# JSON:CRUD API endpoints generated from any `Resource`. `onrush::json`.
+json = ["dep:onrush-json"]
+
+# The MCP framework — author your own tools/resources/prompts, Streamable HTTP
+# transport, pluggable OAuth (`rush gen mcp`). `onrush::mcp`.
+mcp = ["dep:onrush-mcp"]
+
+# EXPERIMENTAL (outside the compatibility policy). Server-side WebMCP: describe tools in Rust, validate them against the spec, emit
+# the browser bootstrap that registers them with `document.modelContext`. Does
+# NOT imply `mcp` — unlike `introspect`, onrush-webmcp's own MCP bridge
+# (`From<&onrush_mcp::tool::ToolDef>`) is itself optional (see `webmcp-mcp`
+# below), so naming plain `webmcp` pulls in no MCP machinery at all.
+# `onrush::webmcp`.
+webmcp = ["dep:onrush-webmcp"]
+
+# A writable, dev-gated HTML admin generated from any `Resource`, acting as an explicit actor.
+# `onrush::admin`.
+admin = ["dep:onrush-admin"]
+
+# Internationalization on Project Fluent: runtime-loaded `.ftl` catalogs, locale
+# negotiation, an axum extractor. `onrush::i18n`.
+i18n = ["dep:onrush-i18n"]
+
+# The framework-introspection MCP server (schemas, routes, logs, metrics,
+# read-only SQL — dev-gated). Depends on `mcp` for the same reason.
+introspect = ["dep:onrush-introspect", "mcp"]
+
+# EXPERIMENTAL (outside the compatibility policy). S3 / GCS / Azure object-storage adapters for the `Storage` trait.
+# `onrush::storage_cloud`.
+storage-cloud = ["dep:onrush-storage-cloud"]
+
+# ---------------------------------------------------------------------------
+# Extension sub-features, forwarded. An app that depends only on `onrush` cannot
+# name `onrush-auth/passkeys` itself (onrush-auth is not its dependency), so each
+# opt-in an extension crate offers gets a `<extension>-<flag>` passthrough here.
+# The `dep?/flag` form means naming one of these never pulls the extension in by
+# itself — pair it with the extension's own feature above.
+# ---------------------------------------------------------------------------
+auth-oauth = ["auth", "onrush-auth?/oauth"]
+auth-passkeys = ["auth", "onrush-auth?/passkeys"]
+mailer-smtp = ["mailer", "onrush-mailer?/smtp"]
+mailer-resend = ["mailer", "onrush-mailer?/resend"]
+mailer-postmark = ["mailer", "onrush-mailer?/postmark"]
+mailer-sendgrid = ["mailer", "onrush-mailer?/sendgrid"]
+mailer-ses = ["mailer", "onrush-mailer?/ses"]
+mailer-templates = ["mailer", "onrush-mailer?/templates"]
+mailer-jobs = ["mailer", "jobs", "onrush-mailer?/jobs"]
+introspect-jobs = ["introspect", "jobs", "onrush-introspect?/jobs"]
+# The in-page dev agent: the chat overlay every development page carries, and
+# the turn driver behind it (`onrush::introspect::AgentServer`). Implies
+# `introspect` because the same tools are served to the model, over MCP, by the
+# app itself. The model runs in the developer's own `claude` CLI, spawned per
+# message and authenticated by their existing Claude Code login — nothing in
+# this tree calls a model provider.
+dev-agent = ["introspect", "onrush-introspect?/agent"]
+i18n-error-pages = ["i18n", "onrush-i18n?/error-pages"]
+# Locale-aware numbers and dates (ICU4X with compiled CLDR data; adds about the binary size that
+# ADR 0069 lists). The `decimal`, `money`, `local_time` and `local_date` filters follow the `locale` of
+# the render, and the derived pages and the admin print their `Decimal`, `decimal` and
+# `datetime` columns in the locale that the app's resolver picks. Off: the English output, and no
+# ICU4X crate in the graph. Pair it with `i18n-error-pages` for the request locale.
+i18n-icu = ["onrush-view/icu", "onrush-web/icu"]
+mcp-oauth-external = ["mcp", "onrush-mcp?/oauth-external"]
+mcp-oauth-cimd = ["mcp", "onrush-mcp?/oauth-cimd"]
+# `impl From<&onrush_mcp::tool::ToolDef> for onrush_webmcp::WebMcpTool` — project an
+# existing MCP tool's metadata into a WebMCP draft. Implies both `webmcp` and `mcp`
+# (unlike `introspect`, which always needs `onrush-mcp`, plain `webmcp` above
+# does not — only this bridge does).
+webmcp-mcp = ["webmcp", "mcp", "onrush-webmcp?/mcp"]
+
+[dev-dependencies]
+# The book chapters compiled as doctests (`src/doc_guides.rs`) name these two the way an app
+# does: payloads derive serde, and the snippets log with `tracing`.
+serde = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
+toasty = { workspace = true }
+# K12's end-to-end uuid app (tests/uuid_app.rs, tests/i64_app_pg.rs) drives every surface
+# through the umbrella, so it names the extensions it uses here: a dev-dependency of the crate
+# on itself is how a test binary turns features on that the default build leaves off. The
+# passkey step is NOT turned on here (it would pull webauthn-rs into every workspace build):
+# run it with `--features auth-passkeys` (CI's passkeys lane).
+onrush = { path = ".", features = ["auth", "json", "mcp"] }
+onrush-test = { path = "../onrush-test" }
+tower = { workspace = true }
+async-trait = { workspace = true }
+# The same lines onrush-channels / onrush-live use for their real-WebSocket tests.
+tokio-tungstenite = "0.30"
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
+# A TOTP code is computed by hand (RFC 4226), as an authenticator app would.
+hmac = { workspace = true }
+sha1 = "0.11"
+data-encoding = "2"
+# PKCE S256 for the OAuth leg, and the token endpoint's form body.
+sha2 = { workspace = true }
+base64 = { workspace = true }
+serde_urlencoded = { workspace = true }

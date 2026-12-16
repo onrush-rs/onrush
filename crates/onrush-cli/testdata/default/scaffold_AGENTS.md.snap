@@ -1,0 +1,208 @@
+# snap_app — agent notes
+
+A web app built with [onrush](https://github.com/onrush-rs/onrush) (Rust + Ash, in the shape
+of Phoenix). Framework reference: the onrush repo's `AGENTS.md` and `docs/src/*.md`.
+
+Use `rush gen i18n pl en` for Fluent translation files and the request locale.
+Mark text with `{{ t("report-title", "Raport dzienny") }}` or `t!("report-saved", "Zapisano")`
+in Rust. Run `rush i18n extract` after edits and `rush i18n check` in CI.
+Use `{{ asset("/static/app.css") }}` for local files. The generated Dockerfile runs
+the same build as `rush assets digest`. Keep old versions until old pages have expired.
+
+## Layout
+
+- `src/lib.rs` — `build_app(config)`: repo + state + router. All wiring happens here.
+- `src/main.rs` — entry point; serves whatever `build_app` builds.
+- `src/resources/` — one module per resource: `#[onrush::resource]` (the short form of `#[derive(Clone, toasty::Model, Resource)]`)
+  with `#[rush(...)]` constraints. The derive owns `Debug`/`Serialize` — never add them.
+- `src/controllers/` — a RESTful `Controller` impl (`PostsController`) for each resource that has
+  one: `--controller`, and the resources a controller must serve (see "New resource").
+- `tests/web.rs` — end-to-end tests via `onrush_test::TestClient` (cookies + CSRF handled).
+- `tests/common/mod.rs` — the one place that boots the app for tests: `test_config()`, `app()`,
+  `client()` (nobody signed in) and `signed_in_client()`. The generated tests of a resource call
+  `signed_in_client()` (an owner test signs in itself): write your sign-in there once (`rush gen
+  auth` fills it in). `rush gen` only adds helpers that are missing.
+  A test double for a managed value (a mailer, a clock) goes in
+  `test_config().await.manage_override(v)`, never in a test branch of `build_app`.
+  For roles, use `client.new_browser()` (a second browser), `client.log_in_new(changeset)` (a user row, signed in)
+  and `client.mcp_oauth(user_id).client(id, redirect).scopes(["mcp:read"]).token()` (a real OAuth token for MCP).
+
+## Conventions
+
+- One import everywhere: `use onrush::prelude::*;`.
+- Money: use a `Decimal` field with `#[rush(scale = 2)]`. Never use `f64` for money. A write
+  with more places is a field error. `Decimal` is also an `ActionInput` type. Templates show a
+  value with `{{ x | money }}` or `{{ x | decimal(2) }}`.
+- Use `rush gen form ReviewForm headline:string due:date fee:decimal` for a custom form.
+- Use `rush gen form Invoice --editor` for an owner and lines. Run `cargo test --test invoice_editor` and replace the sample choices and tax calculation. The totals are a preview. Use `onrush_test::assert_queries(max, work).await` to check statement budgets. For existing owner and parent-scoped resources use `rush gen form Invoice --editor --lines Line`.
+  Wire the POST handler and permissions. Parse with `conn.input().parse_form::<ReviewForm>()?`.
+  Derive `FormValue` on a fieldless enum for a select or radio button.
+  A private `JsonDoc<T>` stays out of model output. Enabling `#[rush(history = draft)]`
+  keeps the selected document in the audit table even after deletion. Check permission to
+  read the full document before calling `trusted_history`. Only the event is redacted.
+- Internal model. `rush gen resource AuditEntry --model-only 'staff_id:int?{readonly}'`
+  registers the model and leaves routes to you. Optional integers use `Option<i64>`.
+- `rush gen form Period month:month` reads a `BusinessMonth` from YYYY-MM.
+  Use `Params::from_pairs` for repeated names in seeds and tests.
+- New resource: `rush gen resource Post title:string body:text published:bool`, then
+  `cargo test`. It writes the model and `tests/posts_crud.rs` and mounts the framework's own
+  pages (index, show, new/edit form, delete: "Derived pages" in the framework's
+  `docs/src/controllers-routing.md`): there is no controller and no template to keep. The
+  generator inserts the wiring itself — the
+  `resources "/posts" => derived crate::resources::post::Post;` line goes inside this app's
+  `onrush::routes! { ... }` block in `src/lib.rs`, at the `// rush:routes` anchor — so do NOT
+  paste it again: a second copy fails to compile with `routes!: duplicate route`. Keep the
+  `// rush:` anchor comments in `src/lib.rs` and `src/main.rs`; only when an anchor is missing
+  does the CLI print the step as a recipe to apply by hand (the framework's `docs/src/cli.md`,
+  "Generated wiring and `--dry-run`").
+- Owning the pages: `rush eject Post` copies the built-in templates to `templates/posts_*.html`
+  (yours to edit; `--pages` also writes a `ResourcePages` override skeleton in
+  `src/controllers/post_pages.rs` and adds `with …PostPages` to the mount); `gen resource
+  --eject` does it in one step. `rush gen resource Post --controller` writes a
+  controller + templates instead (the older shape). A resource with an `attachment` field
+  (for uploads), an owner plus a second reference, or `--id i64`
+  gets a controller automatically, and the generator says so; its extra
+  `post "/posts/{id}/<field>" => ...;` line goes into `routes!` the same way. A flat
+  `post:references` is derived: the FK is writable, and a `#[rush(label)]` text column on the target
+  gives the form a select for a viewer who can read the target (an anonymous viewer of a trusted
+  target gets it only when the target has derived pages). `#[rush(title = "SKU")]` names a column,
+  `#[rush(hide(index))]` leaves it out of a derived page (layout only: JSON, MCP and CSV still have it; use `read_if` or `private` for a secret), and
+  `label_with = path::fn` / `picker_label_with = path::fn` / `choices = path::fn` shape the select.
+  `#[rush(read_if = path::fn)]` (`fn(&Actor) -> bool`, e.g. `actor.has_role("manager")`) is the
+  access rule: a viewer that it refuses gets no key for the column on any edge (pages, admin,
+  JSON, CSV, MCP), cannot filter or sort on it (`400`), and cannot write it (the value is dropped).
+  The `Serialize` of the model ignores the rule: a hand-written template gets `conn.view(&row).await`
+  (`view_all(&rows)` for a list), never `context! { row => row }`.
+- Many-to-many (generate both endpoints first): `rush gen resource PostTag post:references tag:references --join`
+  adds a unique join and updates both generated models. Add `--editable` to expose editing on the first resource.
+  Use `repo.attach(&post, Post::TAGS, &tag)`, `detach` and `sync`. An actor reads with `related`.
+- Nested (generate the parent first): `rush gen resource Comment body:text post:references --nested` serves
+  `/posts/{post_id}/comments` as derived pages: the foreign key is `#[rush(parent)]` and a
+  `resources "/comments" => derived …;` line goes inside the parent's block in `routes!` (derived
+  parent or controller). The pages load the parent through the requester's read scope (one the
+  requester cannot see is a 404), match the key (another parent's record is a 404) and stamp it
+  from the URL. The parent's show page prints a table of its derived children (`INLINE_ROWS` of the
+  child's `ResourcePages`, default 10, `0` = link only) and, for an `audited` resource, a History for
+  a viewer who may update or run a listed action (`HISTORY_ROWS`, default 20). `--controller --nested` (and `--id i64`) writes a controller instead: every action opens
+  with `conn.parent()`, members read `conn.child_record(Comment::POST_ID, &post)`, and the foreign
+  key is `readonly`.
+- Field constraints: append `{…}` to a field — `title:string{required,max_length=100}`,
+  `price:float{min=0}`, `bio:text{private}` (keys: required, min_length=N, max_length=N, min=N, max=N, email, url, readonly, private, actor, created_at, updated_at, soft_delete, datetime, decimal, default=V, unique, scale=N, label, title=Name, one_of=a/b/c, hide=index/show/form, sequence). Explicit constraints *replace* the default `required`.
+  `customer:references?` is a nullable key (derived pages only). `number:int{sequence}` is a number that the server assigns.
+  `slot:int{required,unique(scope=room)}` writes `#[unique(room, slot)]`. A duplicate pair returns 409.
+- Customize error pages in `templates/errors/` (`404.html`, or `{status}.html`; `default.html` is the fallback).
+- Handlers return `Result<Response>` and end in `Ok(page_template(...))` — no `.into_response()`.
+- Validation: match `Err(Error::Validation(errors))`. Build the form with
+  `conn.form_for::<Post>(url).errors(&errors)`. Answer with `conn.render_invalid("x.html", ctx)`:
+  it gives a 422, and the form keeps the old input.
+- Schema, dev default: `prepare_schema` (src/lib.rs) calls `repo.sync_schema()`. It creates
+  tables from the models. After changing a model in dev, delete the `*.db` file — or adopt
+  managed migrations (below). Either way `serve()` verifies the live schema at boot
+  and fails loudly on drift. `build_app`, the tests and `src/bin/seed.rs` all call `prepare_schema`.
+- `rush gen auth` (it also optimises `argon2` and `blake2` in dev in `Cargo.toml`, so the
+  hash does not slow the tests) generates the User with its account actions (`.actor_model::<User>()` goes in at `// rush:repo`; the `email` has no `#[rush(label)]`, because every signed-in user may read a User row), mounts the library
+  router `onrush::auth::routes::<User>()` (register, login, logout, reset, confirm,
+  change password; a `templates/auth/<page>.html` file overrides a page), the library's
+  two-factor routes (TOTP, recovery codes, passkeys), tests and a `CurrentUser`-guarded
+  route — printed steps compile verbatim.
+- Migrations (managed, derived from the models): adopt them at any point with
+  `rush db baseline` (add `--catch-up` when a model gained a field since the tables were
+  made). It writes `migrations/<ts>_baseline.sql`, records it as applied on a database that
+  already has the tables, and switches `prepare_schema` to apply migrations (so a fresh or test
+  database gets the whole schema). After that: `rush db diff <name>` (or
+  `cargo run -- db diff <name>`) writes `migrations/<ts>_<name>.sql` from the
+  model/database diff — review it, especially commented `-- review:` drops — then
+  `rush db migrate` applies and records it. `sync_schema` refuses a database that has a ledger (`schema_migrations`).
+  After `rush gen resource` in such an app, run `rush db diff add_<table>`, then `rush db migrate`.
+  `migrate` stores a checksum of each applied file. An edited applied file shows as `modified` in
+  `rush db status` and `migrate` refuses it: revert it, or run `rush db rehash <version>` when the
+  edit is on purpose. Write a new change as a new migration.
+  A file is for one dialect (`-- dialect:` header). To add a second dialect, run `rush db baseline`
+  with `DATABASE_URL` on the new database: it writes `migrations/<dialect>/`, and `prepare_schema`
+  uses that directory on that database (`RUSH_MIGRATIONS_DIR` overrides). Run `db diff` once for each
+  dialect. Renames/type changes can't be derived: `rush gen migration <name>`.
+  First deploy of a database that `sync_schema` made: `rush db mark-applied <baseline> --catch-up`
+  (adds what the baseline file creates), then `rush db migrate` (the later files). The tables of
+  the jobs and idempotency extensions are in the files too.
+  A `db` command of the built binary needs no `SECRET_KEY_BASE` (`main` runs the hook before it reads the config),
+  and it connects through `connect_repo`, which reads `DATABASE_POOL_SIZE` (PostgreSQL `migrate` needs 2 or more).
+  A refusal at boot (a bad variable, a placeholder secret, a database that does not match the models) prints one
+  line, `error: <advice>`, and exits with 1: `main` wraps its body `run()` in `onrush::exit_on_refusal`.
+  `migrate` holds a lock (PostgreSQL advisory lock, or a `<db>-rush-migrate.lock` file for SQLite), so
+  `migrate` in `build_app` is safe with several replicas: the loser waits and finds nothing to do.
+  A long migration still belongs in a release step. A new NOT NULL uuid owner column is added
+  nullable by `db diff`: follow its `-- review:` steps (backfill a real row, then `db diff` again).
+- `DATABASE_URL` defaults to `sqlite:rush.db` in dev; set it per app (e.g.
+  `DATABASE_URL=sqlite:myapp.db`). Use the `sqlite:name.db` form — `sqlite://name.db`
+  is auto-normalized with a warning (the double-slash form parses as a host).
+- Uuid ids in raw SQL: never `.bind(uuid)` in a `toasty::sql` query (the SQLite driver panics);
+  bind `onrush::orm::sql::id_value(&repo, id)` (16 bytes on SQLite, a native uuid on PostgreSQL); a `#[column(type = text)]` uuid column (SQLite only; PostgreSQL refuses it at connect) takes `id.to_string()`.
+- Ids are uuids (`[package.metadata.onrush] id = "uuid"` in `Cargo.toml`; `rush gen` follows it; `--id i64` overrides per command): treat them as opaque strings in URLs, JSON and MCP, read a path id with `conn.id_for::<Post>()?` (not `conn.id()`), and a column that points at another record is a `Uuid`, not an `i64`.
+
+## Authorization
+
+A generated resource is **open to anyone** until you scope it. onrush trusts a resource with no
+owner column, so its pages serve every visitor. `--json` writes an `AllowAll` policy: replace it.
+A `--nested` child is as open as its parent.
+
+- Owner column: `rush gen resource Post title:string user:references{actor}` (an `{actor}` field).
+  It becomes `#[rush(actor)]`. The server stamps the owner. Reads show owned rows only.
+  A foreign row is a 404. A foreign key that a client sends must name a row that the actor can
+  read, else the field gets a 422. A `put` of your own code is not checked.
+- Own rules: `#[policy(read)]`, `#[policy(update)]` and the others go in a `#[onrush::actions]` block.
+  A policy replaces the owner rule for its operation.
+- Roles: keep the role in a `#[rush(readonly)] role: String` column of the user. Register
+  `.claims_from::<User>(|u| Claims::roles(u.role.split_whitespace()))` in `connect_repo`
+  (src/lib.rs, at `// rush:repo`; `build_app`, the seed and the console share it). A policy
+  asks `actor.has_role("manager")`, and the rule holds for every edge. Your own
+  `Actor::user(id)` has no roles: use `repo.resolve_actor(actor).await?`.
+  A value per user (the shops of a manager) is a typed claim, never a role such as `shop:<id>`:
+  `const SHOP: ClaimKey<Uuid> = ClaimKey::new("shop_id")`, `Claims::roles(..).with(SHOP, id)` in
+  the source, `Product::SHOP_ID.is_in(actor.claims_of(SHOP))` in a policy. No claim matches no row.
+- Time zone: write `config.with_default_time_zone("Europe/Warsaw")` in `configure` (src/lib.rs,
+  at `// rush:config`), not in `build_app`. `build_app` runs `configure`, and `main`, the seed and
+  the console read it through `app_config()`. `RUSH_TIME_ZONE` still wins.
+- No actor column: put the routes behind your own guard. An edge `Policy` does not gate the
+  CRUD of derived pages: onrush asks it only about typed actions. A foreign key that a client
+  sends must still name a row that the caller can read. In your own code, write through
+  `repo.trusted_as(actor)` to get this check.
+- `System` (jobs, seeds) skips every `#[policy]`. A rule that must bind it too is an
+  `#[invariant(create, update, destroy)]` (`fn(&Payment, &Order) -> Result<()>`, the parent is
+  optional): it runs in every write, on the locked parent. Repair data it forbids with
+  `repo.without_invariants(async |tx| ..)`. A rule over sibling rows (the lines add up to the
+  total) is `#[invariant(aggregate, touched_by(Line))] async fn(&Order, &mut InvariantCtx<'_>)`:
+  it reads with `ctx.query::<R>()` and is judged once per touched parent before the commit.
+- Details: the framework's `docs/src/authorization-actors.md`.
+
+## More features (one line each)
+
+- Typed actions: `derived Post { actions publish, collection draft; }` in `routes!`, and
+  `#[action(many)]` for checkboxes (list it as `actions many publish`). See `docs/src/resources-orm.md` and `docs/src/controllers-routing.md`.
+  An action reads extra values (a reason, a `Secret`) from a `#[derive(ActionInput)]` struct: `fn archive(&self, input: &ArchiveInput)`. An async action is `(&self, input: &ArchiveInput, ctx: &ActionContext)`: the context comes last.
+- Live pages: `derived Post { live; }`. Change notices refresh the page. A live view reads the locale of its page with `socket.locale()`. See `docs/src/live-views-pubsub.md`.
+- Admin: `admin_resource::<R>("/admin/x")` is writable and has an actor picker. It opens in development
+  and in tests that boot from `Config::for_test()` (`TestClient` sends the loopback `Host`). See `docs/src/admin.md`.
+- Cascade: destroying a parent deletes its children only through a declared `#[has_many]`.
+  Bulk deletes cascade too. Each `belongs_to` is a database `FOREIGN KEY`: a one-sided required key makes the delete fail.
+  See `docs/src/relationships.md`.
+
+## Verify
+
+`cargo check` after every change; `cargo test` runs `tests/web.rs` against
+`sqlite::memory:`; `cargo run` serves on <http://localhost:4321>.
+
+## Introspection (dev)
+
+With `cargo run` active, an MCP endpoint at `/_introspect/mcp` (wired in `.mcp.json`)
+lets an agent list resources/routes, read recent logs, and run read-only SQL.
+Offline (no server needed): `cargo run -- routes [--json]` dumps the route table and
+`cargo run -- schema [--json]` the resource schemas (`rush routes` / `rush schema`
+delegate to these).
+
+## Console (human REPL)
+
+`rush console` (or `cargo run --bin console`) opens an interactive REPL over the
+app's own database — `rails console` / `iex -S mix`, adapted (Rust can't `eval`, so
+it's a real binary, `src/bin/console.rs`). `resources` lists every registered model,
+`schema <Name>` describes one; anything else runs as real read/write SQL against
+the exact connection the app itself would use.

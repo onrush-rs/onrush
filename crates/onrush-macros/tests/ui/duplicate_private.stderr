@@ -1,0 +1,5 @@
+error: duplicate `private` — declared earlier on this field; remove the repeat
+  --> tests/ui/duplicate_private.rs:12:12
+   |
+12 |     #[rush(private)]
+   |            ^^^^^^^

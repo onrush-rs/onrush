@@ -1,0 +1,5 @@
+error: `0.00000000000000000000000000001` has too many digits: a `Decimal` bound has at most 28 places and 28 digits, not counting leading zeros
+ --> tests/ui/decimal_bound_too_many_places.rs:9:18
+  |
+9 |     #[rush(max = "0.00000000000000000000000000001")]
+  |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

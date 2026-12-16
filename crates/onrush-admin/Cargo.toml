@@ -1,0 +1,36 @@
+[package]
+name = "onrush-admin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "A writable, dev-gated HTML admin for any rush Resource, acting as an explicit actor — an opt-in rush extension crate."
+
+[dependencies]
+onrush-core = { workspace = true }
+onrush-orm = { workspace = true }
+onrush-view = { workspace = true }
+onrush-web = { workspace = true }
+
+async-trait = { workspace = true }
+axum = { workspace = true }
+minijinja = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }
+tower = { workspace = true }
+toasty = { workspace = true }
+onrush-pubsub = { path = "../onrush-pubsub" }
+onrush = { path = "../onrush" }
+onrush-test = { path = "../onrush-test" }
+onrush-auth = { path = "../onrush-auth" }
+tracing-subscriber = { workspace = true }
+onrush-i18n = { path = "../onrush-i18n", features = ["error-pages"] }

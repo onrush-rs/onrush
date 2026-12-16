@@ -1,0 +1,5 @@
+error: #[rush(attachment)] marks an `Option<String>` storage-key column — declare the field as `Option<String>` (it starts unset and the upload helper fills in the key)
+  --> tests/ui/attachment_on_wrong_type.rs:11:12
+   |
+11 |     #[rush(attachment)]
+   |            ^^^^^^^^^^

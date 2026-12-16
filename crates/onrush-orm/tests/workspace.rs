@@ -1,0 +1,104 @@
+use onrush_orm::{Actor, BelongsTo, Changeset, Error, HasMany, Repo, Resource, toasty};
+
+#[derive(Clone, toasty::Model, Resource)]
+#[rush(workspace)]
+struct Office {
+    #[key]
+    #[auto]
+    id: i64,
+    #[rush(actor)]
+    owner_id: i64,
+    name: String,
+    #[has_many]
+    tickets: HasMany<Ticket>,
+    #[has_many]
+    teams: HasMany<Team>,
+}
+
+#[derive(Clone, toasty::Model, Resource)]
+struct Team {
+    #[key]
+    #[auto]
+    id: i64,
+    #[index]
+    #[rush(parent)]
+    office_id: i64,
+    #[belongs_to(key = office_id, references = id)]
+    office: BelongsTo<Office>,
+    name: String,
+    #[has_many]
+    tickets: HasMany<Ticket>,
+}
+
+#[derive(Clone, toasty::Model, Resource)]
+struct Ticket {
+    #[key]
+    #[auto]
+    id: i64,
+    #[index]
+    #[rush(parent)]
+    office_id: i64,
+    #[belongs_to(key = office_id, references = id)]
+    office: BelongsTo<Office>,
+    #[index]
+    team_id: i64,
+    #[belongs_to(key = team_id, references = id)]
+    team: BelongsTo<Team>,
+}
+
+#[tokio::test]
+async fn membership_in_both_workspaces_does_not_allow_cross_workspace_references() {
+    let repo = Repo::builder()
+        .register_all()
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    repo.sync_schema().await.unwrap();
+    let user = repo.as_actor(Actor::user(7));
+    let a = user
+        .create_with::<Office>(Changeset::new().put(Office::NAME, "first"))
+        .await
+        .unwrap();
+    let b = user
+        .create_with::<Office>(Changeset::new().put(Office::NAME, "second"))
+        .await
+        .unwrap();
+    let first = repo.workspace_for::<Office>(7_i64, a.id).await.unwrap();
+    let second = repo.workspace_for::<Office>(7_i64, b.id).await.unwrap();
+    let local = first
+        .create_with::<Team>(Changeset::new().put(Team::NAME, "local"))
+        .await
+        .unwrap();
+    let remote = second
+        .create_with::<Team>(Changeset::new().put(Team::NAME, "remote"))
+        .await
+        .unwrap();
+    let assign = |id| Changeset::new().put(Ticket::TEAM_ID, id);
+    assert!(matches!(
+        first.create_with::<Ticket>(assign(remote.id)).await,
+        Err(Error::Validation(_))
+    ));
+    let ticket = first.create_with::<Ticket>(assign(local.id)).await.unwrap();
+    assert!(matches!(
+        first
+            .update_with::<Ticket>(ticket.id, assign(remote.id))
+            .await,
+        Err(Error::Validation(_))
+    ));
+    assert!(
+        repo.query::<Ticket>()
+            .update_all(assign(remote.id))
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        first
+            .fetch::<Ticket>(ticket.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .team_id,
+        local.id
+    );
+    assert!(second.fetch::<Ticket>(ticket.id).await.unwrap().is_none());
+}

@@ -1,0 +1,11 @@
+error: model generics are not supported
+  --> tests/ui/generic_model.rs:14:15
+   |
+14 | struct Wrapper<T> {
+   |               ^^^
+
+error: #[derive(Resource)] does not support generic types or lifetimes — a resource is a concrete, 'static row type
+  --> tests/ui/generic_model.rs:14:15
+   |
+14 | struct Wrapper<T> {
+   |               ^^^

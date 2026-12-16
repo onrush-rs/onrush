@@ -1,0 +1,54 @@
+//! Entry point — load config from the environment, build the app, serve it.
+//!
+//! All the interesting wiring lives in [`snap_app::build_app`] (src/lib.rs), so
+//! tests can boot the exact same application against an in-memory database.
+
+use onrush::prelude::*;
+
+#[tokio::main]
+async fn main() -> onrush::Result<()> {
+    // A refusal (a missing `SECRET_KEY_BASE`, a bad variable, a database that does not match
+    // the models) prints as one plain `error: <advice>` line and exits with code 1. Any other
+    // error keeps its `Error: ..` report.
+    onrush::exit_on_refusal(run().await)
+}
+
+async fn run() -> onrush::Result<()> {
+    // The image builder can prepare static files without opening a database.
+    #[cfg(feature = "asset-digest")]
+    if std::env::args().skip(1).eq(["assets", "digest"]) {
+        onrush::view::assets::digest::digest("static").map_err(Error::internal)?;
+        return Ok(());
+    }
+
+    // `<app> db <diff|migrate|status>` manages model-derived SQL migrations and
+    // `<app> schema [--json]` dumps the resource schemas, instead of serving
+    // (the `rush db` / `rush schema` commands route through this). It runs *before*
+    // `Config::from_env`, so a `db` command needs no `SECRET_KEY_BASE`, and it connects
+    // through `connect_repo` (src/lib.rs), the same repo as the server. Harmless to keep
+    // even if you only ever use dev-mode `sync_schema`.
+    if let Some(code) = onrush::orm::migrations::maybe_run_cli_with(|url| async move {
+        snap_app::connect_repo(&url).await
+    })
+    .await?
+    {
+        std::process::exit(code);
+    }
+
+    // The one config path of the app (`app_config` in src/lib.rs): the seed and the console use it too.
+    let config: Config = snap_app::app_config()?;
+
+    let (app, router) = snap_app::build_app(config).await?;
+
+    // `cargo run -- routes [--json]` prints the route registry instead of serving
+    // (`rush routes` routes through this). It must run *after* build_app — building
+    // the router is what records the routes.
+    if let Some(code) = onrush::web::routes::maybe_run_cli() {
+        std::process::exit(code);
+    }
+
+    // Background services (`rush gen job` adds the runner of `job_runner` here) start with
+    // `serve` and drain after it.
+    // rush:services
+    app.serve(router).await
+}

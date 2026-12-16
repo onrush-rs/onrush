@@ -1,0 +1,5 @@
+error: #[rush(required)] on the #[rush(actor)] owner column validates nothing: the server stamps the owner from the signed-in actor, so it is never cast or validated as client input — drop the constraint (the stamp is always present and typed)
+  --> tests/ui/constraint_on_actor.rs:12:19
+   |
+12 |     #[rush(actor, required)]
+   |                   ^^^^^^^^

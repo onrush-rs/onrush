@@ -1,0 +1,5 @@
+error: #[rush(datetime)] and #[rush(decimal)] are mutually exclusive — a column holds epoch seconds or a money amount, not both
+  --> tests/ui/typed_marker_conflict.rs:10:12
+   |
+10 |     #[rush(datetime, decimal)]
+   |            ^^^^^^^^

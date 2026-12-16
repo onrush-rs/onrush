@@ -1,0 +1,86 @@
+[package]
+name = "blog"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "A complete example blog application built with rush."
+
+[[example]]
+name = "alert_history"
+required-features = ["alert-history"]
+
+[features]
+alert-history = ["onrush/alert-history"]
+duckdb = ["duckdb-linked", "onrush/duckdb"]
+duckdb-linked = ["onrush/duckdb-linked"]
+# `cargo run -p blog --features postgres` (plus DATABASE_URL=postgres://…) runs the
+# exact same blog on Postgres instead of the default SQLite — the one thing you change
+# is the connection URL. This is the whole "swap the database" story.
+postgres = ["onrush/postgres", "toasty/postgresql"]
+
+# `cargo run -p blog --features cluster` turns this single blog into a clustered one:
+# the same `broadcast` that powers live reactions now reaches every node sharing a
+# cluster secret. The only code it adds is the `ClusterNode::start`/`shutdown` pair in
+# `main` — proof that clustering wires into the *app*, leaving onrush-web iroh-free.
+cluster = ["onrush/cluster"]
+
+# `cargo run -p blog --features sendgrid` (plus `SENDGRID_API_KEY=...`) swaps the
+# demo `LoggerAdapter` for a real `SendGridAdapter` — one representative HTTP
+# mail-provider swap; every other provider adapter (`SmtpAdapter`/`ResendAdapter`/
+# `PostmarkAdapter`/`SesAdapter`) follows the same `builder(...).build()?` shape,
+# see docs/src/mailers.md.
+sendgrid = ["onrush/mailer-sendgrid"]
+
+# `cargo run -p blog --features icu` prints numbers and dates in the locale of the request
+# (`/posts` with `Accept-Language: pl`): ICU4X with compiled CLDR data, ADR 0069. Off by
+# default, so the default build has no ICU4X formatting crate.
+icu = ["onrush/i18n-icu"]
+
+[dependencies]
+# ONE dependency, one feature list — the same shape `rush new` scaffolds and
+# docs/src/dependencies.md teaches. Each extension is re-exported as `onrush::<name>`,
+# so there is no second crate to keep in lockstep. An extension's own opt-ins forward
+# as `<extension>-<flag>`.
+#
+#   admin              a writable admin with an actor picker (`/admin/posts`)
+#   auth               password auth (Argon2id) + session login state
+#   dev-agent          the in-page dev chat overlay, driving the `claude` CLI
+#   i18n-error-pages   localizable framework-owned error/CSRF page copy
+#   i18n-icu           (the blog's `icu` feature) locale-aware numbers and dates
+#   introspect         framework-introspection MCP + observability
+#   jobs               `onrush::jobs::sync_schema` at boot, so `deliver_later`'s
+#                      queue table exists (the blog runs no worker itself)
+#   json               JSON CRUD generated from a Resource
+#   mailer-templates   MJML templates for the signup welcome mail (M-48)
+#   mailer-jobs        background delivery for it
+#   mcp                the MCP framework — author tools/resources/prompts
+onrush = { path = "../../crates/onrush", features = [
+    "admin",
+    "auth",
+    "dev-agent",
+    "i18n-error-pages",
+    "introspect",
+    "jobs",
+    "json",
+    "mailer-templates",
+    "mailer-jobs",
+    "mcp",
+] }
+tokio = { workspace = true, features = ["full"] }
+# The blog keeps a direct toasty dep only to wire the `toasty/postgresql` feature from
+# its own `postgres` feature (the derive otherwise resolves through the prelude).
+toasty = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Only for the `tracing::warn!` on a failed welcome-email enqueue (signup itself still
+# succeeds) — every other log line in the app runs through onrush-web's own tracing use.
+tracing = { workspace = true }
+
+[dev-dependencies]
+onrush-test = { workspace = true }
+# `ServiceExt::oneshot`, driving the router `tests/routes_umbrella.rs` builds
+# from an `onrush::routes! { ... }` declaration against a real in-memory
+# request — proving the "app depends only on the umbrella" hygiene path.
+tower = { workspace = true }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tokio-tungstenite = "0.30"

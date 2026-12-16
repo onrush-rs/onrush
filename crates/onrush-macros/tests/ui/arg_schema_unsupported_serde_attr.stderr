@@ -1,0 +1,5 @@
+error: #[derive(ArgSchema)] doesn't understand `#[serde(deserialize_with)]` on a field — only `rename`, `default`, `flatten`, `skip`, `alias`, `skip_serializing`, `skip_serializing_if` are supported here; remove it, or hand-write `impl ArgSchema for YourType` (see onrush_mcp::schema)
+ --> tests/ui/arg_schema_unsupported_serde_attr.rs:8:13
+  |
+8 |     #[serde(deserialize_with = "parse_it")]
+  |             ^^^^^^^^^^^^^^^^

@@ -1,0 +1,5 @@
+error: #[rush(soft_delete)] marks a nullable `Option<i64>` column (Unix seconds when the row was hidden, `None` while it is live): declare it as `Option<i64>`
+  --> tests/ui/soft_delete_wrong_type.rs:11:17
+   |
+11 |     deleted_at: i64,
+   |                 ^^^

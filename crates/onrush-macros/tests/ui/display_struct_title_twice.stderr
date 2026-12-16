@@ -1,0 +1,5 @@
+error: `title` is given twice
+ --> tests/ui/display_struct_title_twice.rs:4:21
+  |
+4 | #[rush(title = "A", title = "B")]
+  |                     ^^^^^

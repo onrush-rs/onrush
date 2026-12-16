@@ -1,0 +1,13 @@
+error: unknown `#[action]` option; the options are `args(Post::FIELD, ..)` (the resource's own scalar fields), `edges(json, mcp)` or `edges(none)`, `prepare = path` (an async fn that runs before the transaction), `many` (expose the bulk form over selected ids on the edges), `available = path` (a `fn(&Self) -> bool` that shows the button on the derived pages) and `done = "text"` (the flash text after a successful run)
+  --> tests/ui/actions_unknown_option.rs:20:14
+   |
+20 |     #[action(route = "/publish")]
+   |              ^^^^^
+
+warning: unused import: `onrush_orm::Result`
+ --> tests/ui/actions_unknown_option.rs:4:5
+  |
+4 | use onrush_orm::Result;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

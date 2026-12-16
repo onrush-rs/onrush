@@ -1,0 +1,12 @@
+# Rust 1.95 links on Linux with the bundled rust-lld. It SIGBUSes (signal 7,
+# "Bus error") while linking the large, dependency-heavy *merged doctest* binary
+# on GitHub's hosted runners — the ordinary test binaries link fine first, so it
+# is memory/size pressure on that one link, not a code defect (the suite is green
+# locally and on macOS).
+#
+# Dropping debug info shrinks every object the linker has to map, keeping the
+# merged-doctest link within the runner's limits (and making CI faster). Scoped to
+# the GNU/Linux target so local builds on other hosts (e.g. macOS) keep full
+# debug info for debugging.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "debuginfo=0"]

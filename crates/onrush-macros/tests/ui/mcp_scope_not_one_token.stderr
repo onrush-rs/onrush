@@ -1,0 +1,5 @@
+error: `scope` must be one OAuth scope: not empty, with no space, quote or backslash
+ --> tests/ui/mcp_scope_not_one_token.rs:5:20
+  |
+5 | #[mcp_tool(scope = "orders:read orders:write")]
+  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^

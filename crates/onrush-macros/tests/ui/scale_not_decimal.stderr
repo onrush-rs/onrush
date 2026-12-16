@@ -1,0 +1,5 @@
+error: #[rush(scale = N)] fixes the decimal places of a `Decimal` field: declare the field as `Decimal` or `Option<Decimal>`. For an `i64` of minor units (cents), `#[rush(decimal)]` already means two places
+ --> tests/ui/scale_not_decimal.rs:9:12
+  |
+9 |     #[rush(scale = 2)]
+  |            ^^^^^

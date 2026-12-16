@@ -1,0 +1,5 @@
+error: `#[rush(actions(..))]` was removed in 0.26: declare actions with `#[onrush::actions]` and `#[action]`
+ --> tests/ui/actions_string_flag_removed.rs:6:8
+  |
+6 | #[rush(actions(archive))]
+  |        ^^^^^^^

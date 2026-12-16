@@ -1,0 +1,5 @@
+error: routes!: pattern "//x" must not contain an empty segment (`//`)
+  --> tests/ui/routes_empty_segment.rs:13:9
+   |
+13 |     get "//x" => handler;
+   |         ^^^^^

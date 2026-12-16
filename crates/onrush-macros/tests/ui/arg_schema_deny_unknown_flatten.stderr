@@ -1,0 +1,5 @@
+error: #[serde(deny_unknown_fields)] cannot combine with #[serde(flatten)] — serde itself documents the combination as unsupported (the flattened field consumes the "unknown" keys), so there is no behaviour for `additionalProperties: false` to describe
+  --> tests/ui/arg_schema_deny_unknown_flatten.rs:12:9
+   |
+12 | #[serde(deny_unknown_fields)]
+   |         ^^^^^^^^^^^^^^^^^^^

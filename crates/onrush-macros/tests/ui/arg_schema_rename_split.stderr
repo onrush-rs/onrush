@@ -1,0 +1,5 @@
+error: #[derive(ArgSchema)] doesn't understand serde's split `rename(serialize = ..., deserialize = ...)` form — use `rename = "..."`, or hand-write `impl ArgSchema for YourType` (see onrush_mcp::schema)
+ --> tests/ui/arg_schema_rename_split.rs:7:13
+  |
+7 |     #[serde(rename(deserialize = "wireName"))]
+  |             ^^^^^^

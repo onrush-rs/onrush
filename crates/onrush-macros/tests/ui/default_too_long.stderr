@@ -1,0 +1,5 @@
+error: the default has 4 character(s), but `max_length = 3` refuses it: every create that relies on the default would fail
+ --> tests/ui/default_too_long.rs:9:28
+  |
+9 |     #[rush(max_length = 3, default = "abcd")]
+  |                            ^^^^^^^

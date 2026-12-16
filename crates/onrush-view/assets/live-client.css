@@ -1,0 +1,19 @@
+
+[data-rush-live].rush-live-disconnected { opacity: .5; transition: opacity .3s ease .3s; }
+[data-rush-live][data-rush-error] { outline: 2px dashed #dc2626; outline-offset: 2px; }
+[data-rush-live][data-rush-error]::after {
+  content: "live error: " attr(data-rush-error);
+  display: block; font-size: .75rem; line-height: 1.4; margin-top: .25rem;
+  color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca;
+  border-radius: 6px; padding: .15rem .5rem;
+}
+.rush-live-error {
+  font-size: .85rem; color: #b91c1c; background: #fef2f2;
+  border: 1px solid #fecaca; border-radius: 8px; padding: .5rem .75rem;
+}
+[rush-drop-target].rush-dragover { outline: 2px dashed #2563eb; outline-offset: 2px; }
+[rush-upload].rush-uploading, [rush-drop-target].rush-uploading { opacity: .6; }
+.rush-click-loading, .rush-submit-loading, .rush-input-loading,
+.rush-keydown-loading, .rush-keyup-loading, .rush-focus-loading, .rush-blur-loading { opacity: .6; }
+button.htmx-request, input.htmx-request, select.htmx-request, textarea.htmx-request,
+form.htmx-request button[type="submit"] { opacity: .6; cursor: progress; }
