@@ -1,0 +1,31 @@
+/* Keep the book's theme picker. Onrush's default theme uses a teal sidebar. */
+html.navy {
+    --sidebar-bg:#193338;
+    --sidebar-fg:#c4e5e3;
+    --sidebar-active:#85f3df;
+    --sidebar-spacer:#345459;
+    --fg:#d9dae9;
+    --links:#bbaaff;
+    --icons:#a7a9c2;
+}
+html.light {
+    --sidebar-bg:#e9f5f3;
+    --sidebar-fg:#215d60;
+    --sidebar-active:#113e41;
+}
+body { font-family:Barlow,"Arial Narrow",sans-serif; font-size:1.95rem; font-weight:300; }
+h1,h2,h3,h4 { font-weight:300; line-height:1.15; }
+h1 { font-size:2.35em; }
+strong,th { font-weight:500; }
+.sidebar { font-size:1.78rem; font-weight:300; }
+.chapter { line-height:1.65; }
+.chapter li.part-title { font-weight:400; letter-spacing:.03em; }
+.chapter li a.active { font-weight:400; text-decoration:underline; text-underline-offset:.2em; }
+pre,code { font-weight:400; }
+main pre code { line-height:1.55; font-size:1.48rem; }
+main pre code:is(.language-rust,.language-sh,.language-bash) { padding:1.6rem; border-radius:5px; }
+main pre code:is(.language-sh,.language-bash) { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+    body { font-size:1.82rem; }
+    main pre code { font-size:1.35rem; }
+}

@@ -5,6 +5,7 @@ src = "src"
 language = "en"
 
 [output.html]
+no-section-label = true
 git-repository-url = "https://github.com/onrush-rs/onrush"
 edit-url-template = "https://github.com/onrush-rs/onrush/edit/main/docs/{path}"
 default-theme = "navy"

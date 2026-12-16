@@ -19,7 +19,7 @@
     <section id="resources">
       <h2>Resources and changesets</h2>
       <p>A resource is a Toasty model with typed field handles and validation rules. Form submissions go through a changeset. A private field stays out of the model’s serialized output.</p>
-      <pre><code>{{ code_resource }}</code></pre>
+      <pre><code class="language-rust">{{ code_resource }}</code></pre>
     </section>
     <section id="safety">
       <h2>Validate a write once</h2>
@@ -29,28 +29,28 @@
     <section id="pages">
       <h2>Pages and actions</h2>
       <p>Derived pages provide a list, detail and edit form. An action can publish a single post. A collection action can create a new draft without an existing ID.</p>
-      <pre><code>{{ code_controller }}</code></pre>
+      <pre><code class="language-rust">{{ code_controller }}</code></pre>
     </section>
     <section id="authz">
       <h2>Authorize the person making the request</h2>
       <p>Mark an owner with <code>#[rush(actor)]</code>. For nested comments use <code>#[rush(parent)]</code> and load them under a post the current actor can read. A direct repository handle is trusted.</p>
-      <pre><code>{{ code_actor }}</code></pre>
+      <pre><code class="language-rust">{{ code_actor }}</code></pre>
     </section>
     <section id="json-mcp">
       <h2>JSON and MCP</h2>
       <p>Mount the same model on the API and the Model Context Protocol server. Set an access policy or use an actor-aware model. When OAuth is configured, the OAuth token identifies the actor and a write needs the write scope.</p>
-      <pre><code>{{ code_json_mcp }}</code></pre>
+      <pre><code class="language-rust">{{ code_json_mcp }}</code></pre>
       <a href="https://github.com/onrush-rs/onrush/blob/main/docs/src/mcp.md">Read the MCP guide →</a>
     </section>
     <section id="live">
       <h2>Live views</h2>
       <p>A browser sends an event to a Rust handler. The server updates the state and renders the result. Try the counter at the root of a new app.</p>
-      <pre><code>{{ code_liveview }}</code></pre>
+      <pre><code class="language-rust">{{ code_liveview }}</code></pre>
     </section>
     <section id="cli">
       <h2>Choose what to generate</h2>
       <p>Generate storage alone for an internal record, or generate a typed form that spans several records. Review the output first with <code>--dry-run</code>.</p>
-      <pre><code>rush gen resource AuditEntry --model-only event:string
+      <pre><code class="language-bash">rush gen resource AuditEntry --model-only event:string
 rush gen form PeriodForm month:month 'scores:int[]'
 cargo test --test period_form</code></pre>
       <a href="{{ path('/') }}#start">Run your first app →</a>

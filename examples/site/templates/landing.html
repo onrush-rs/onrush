@@ -12,16 +12,16 @@
     </div>
     <figure>
       <figcaption>src/resources/note.rs</figcaption>
-      <pre><code><span>#[onrush::resource]</span>
-<b>pub struct</b> Note {
-    <span>#[key] #[auto]</span>
-    <b>pub</b> id: Uuid,
+      <pre><code class="language-rust">#[onrush::resource]
+pub struct Note {
+    #[key] #[auto]
+    pub id: Uuid,
 
-    <span>#[rush(required, max_length = 140)]</span>
-    <b>pub</b> title: String,
+    #[rush(required, max_length = 140)]
+    pub title: String,
 
-    <span>#[rush(required, textarea)]</span>
-    <b>pub</b> body: String,
+    #[rush(required, textarea)]
+    pub body: String,
 }</code></pre>
     </figure>
   </div>
@@ -35,7 +35,7 @@
   </div>
   <figure>
     <figcaption>Terminal</figcaption>
-    <pre class="commands"><code>cargo install --locked --git https://github.com/onrush-rs/onrush \
+    <pre class="commands"><code class="language-bash">cargo install --locked --git https://github.com/onrush-rs/onrush \
   --tag v0.63.0 onrush-cli
 rush new field_notes
 cd field_notes
@@ -51,9 +51,9 @@ cargo run</code></pre>
     <a href="https://github.com/onrush-rs/onrush/tree/main/examples/blog">Open the blog source →</a>
   </div>
   <div class="list">
-    <details><summary>Define the post and its comments</summary><pre><code>{{ code_resource }}</code></pre></details>
-    <details><summary>Declare routes and actions</summary><pre><code>{{ code_controller }}</code></pre></details>
-    <details><summary>Connect the server</summary><pre><code>{{ code_main }}</code></pre></details>
+    <details><summary>Define the post and its comments</summary><pre><code class="language-rust">{{ code_resource }}</code></pre></details>
+    <details><summary>Declare routes and actions</summary><pre><code class="language-rust">{{ code_controller }}</code></pre></details>
+    <details><summary>Connect the server</summary><pre><code class="language-rust">{{ code_main }}</code></pre></details>
   </div>
 </section>
 <section class="wrap split chapter">

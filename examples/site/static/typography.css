@@ -1,0 +1,16 @@
+/* Barlow Semi Condensed from @fontsource/barlow-semi-condensed 5.3.1. License in static/fonts/OFL.txt. */
+@font-face { font-family:Barlow; font-weight:200; font-display:swap; src:url("fonts/barlow-sc-200.woff2") format("woff2"); }
+@font-face { font-family:Barlow; font-weight:300; font-display:swap; src:url("fonts/barlow-sc-300.woff2") format("woff2"); }
+@font-face { font-family:Barlow; font-weight:400; font-display:swap; src:url("fonts/barlow-sc-400.woff2") format("woff2"); }
+@font-face { font-family:Barlow; font-weight:500; font-display:swap; src:url("fonts/barlow-sc-500.woff2") format("woff2"); }
+
+/* Prism on the site and mdBook's built-in highlighter in the guide. */
+pre code:is(.language-rust,.language-bash,.language-sh) { color:#f0edff; background:#211f3c; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.comment,.hljs-comment) { color:#aaaac8; font-style:italic; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.keyword,.hljs-keyword,.hljs-literal) { color:#d1adff; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.attribute,.hljs-meta,.hljs-attribute) { color:#86e1d3; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.class-name,.token.constant,.hljs-type,.hljs-built_in) { color:#ffcb98; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.function,.token.macro,.hljs-title,.hljs-function) { color:#93ceff; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.string,.token.char,.hljs-string) { color:#b6e99f; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.number,.token.boolean,.hljs-number) { color:#ffadbe; }
+pre code:is(.language-rust,.language-bash,.language-sh) :is(.token.punctuation,.token.operator) { color:#bebddc; }

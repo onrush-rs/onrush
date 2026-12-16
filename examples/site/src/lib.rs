@@ -32,16 +32,8 @@ use onrush::prelude::*;
 // escapes only `& < > "`, so the samples render identically either way.
 // ---------------------------------------------------------------------------
 
-/// The `Post` resource definition, shown on both pages as "what a complete,
-/// production-quality resource looks like."
-const CODE_RESOURCE: &str = r#"// One attribute is the single source of truth:
-// permitted fields, validating changeset, typed
-// field handles (Post::TITLE), AND the HTML, JSON
-// and MCP surfaces — all generated from this. Debug
-// and Serialize come from it too (they redact
-// #[rush(private)] fields). The key is inserted
-// for you when you leave it out.
-#[onrush::resource]
+/// The same resource appears on the homepage and the feature tour.
+const CODE_RESOURCE: &str = r#"#[onrush::resource]
 struct Post {
     #[key]
     #[auto]
@@ -67,10 +59,7 @@ struct Post {
     #[rush(actor)]
     author_id: Uuid,
 
-    // Declare BOTH sides of a relation. The `has_many`
-    // makes `purge` (and a bulk `purge_all`) delete the
-    // comments with the post, in one transaction. A
-    // one-sided `belongs_to` would orphan them.
+    // A hard delete removes this post's comments in the same transaction.
     #[has_many]
     comments: HasMany<Comment>,
 }"#;
