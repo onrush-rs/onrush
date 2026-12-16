@@ -203,7 +203,10 @@ section in `AGENTS.md` for the doctest setup.
    On a partial upload, check the failure and rerun the failed job. It checks
    every existing owner and skips a version only when its checksum and archived
    commit match and it has not been yanked. Keep internal test dependencies
-   path-only to avoid publication cycles.
+   path-only to avoid publication cycles. To repair the workflow on `main`
+   and retry an unchanged tag, use
+   `gh workflow run release-guard.yml --ref main -f tag=vX.Y.Z`. This runs
+   the current publisher against a clean checkout of that tag.
 
 6. **Publish the GitHub release.** After the tag guard passes, copy the dated
    changelog section into a notes file outside the checkout. Use absolute links

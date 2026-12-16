@@ -104,8 +104,14 @@ def main():
     if args.publish:
         if not os.environ.get("CARGO_REGISTRY_TOKEN"):
             raise SystemExit("Missing registry credential")
-        if os.environ.get("GITHUB_REF") != f"refs/tags/v{version}" or os.environ.get("GITHUB_SHA") != commit:
-            raise SystemExit("Expected a matching release tag and commit")
+        tag = f"v{version}"
+        if os.environ.get("RELEASE_TAG") != tag:
+            raise SystemExit("Expected a matching release tag")
+        tagged = subprocess.check_output(
+            ["git", "rev-parse", f"refs/tags/{tag}^{{commit}}"], text=True
+        ).strip()
+        if tagged != commit:
+            raise SystemExit("Expected a checkout of the tagged commit")
         if subprocess.check_output(["git", "status", "--porcelain"]):
             raise SystemExit("Release checkout must be clean")
 

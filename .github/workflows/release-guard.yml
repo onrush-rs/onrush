@@ -3,6 +3,12 @@ name: release guard
 # Only version tags can publish. Test both install paths and keep the CLI last.
 # Run scripts/check-release-pins.sh before pushing a tag.
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to publish or resume
+        type: string
+        required: true
   push:
     tags: ["v*"]
 
@@ -10,6 +16,7 @@ permissions:
   contents: read
 
 env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
   CARGO_TERM_COLOR: always
   # Release validation runs on fresh hosted workers without shared caches.
   CARGO_INCREMENTAL: 0
@@ -22,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
       # Needed for `cargo metadata`, which is how the script reads the version
@@ -31,7 +39,7 @@ jobs:
         uses: dtolnay/rust-toolchain@46817827a5bfabe028bf34e1cce71fd40e2ff697 # 1.95.0
 
       - name: Check the tag against the pin the CLI emits
-        run: ./scripts/check-release-pins.sh "$GITHUB_REF_NAME"
+        run: ./scripts/check-release-pins.sh "$RELEASE_TAG"
 
   emitted-pin:
     name: scaffolded pin matches the tag
@@ -40,6 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
 
       - name: Install Rust toolchain
@@ -66,7 +75,7 @@ jobs:
 
   publish:
     name: Publish the verified tag to crates.io
-    if: github.repository == 'onrush-rs/onrush'
+    if: github.repository == 'onrush-rs/onrush' && (github.event_name == 'push' || github.ref == 'refs/heads/main')
     needs: [pins, emitted-pin]
     runs-on: ubuntu-24.04
     timeout-minutes: 330
@@ -81,11 +90,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
           fetch-depth: 0
 
       - name: Require a release commit on main
-        run: git merge-base --is-ancestor HEAD origin/main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          # A dispatch from main can repair the publisher without changing tagged sources.
+          git show "$GITHUB_SHA:scripts/publish.py" > "$RUNNER_TEMP/publish.py"
 
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
 
@@ -94,19 +108,19 @@ jobs:
 
       # Configure Trusted Publishing on every crate after its first upload.
       - name: Request a short-lived token
-        if: github.ref_name != 'v0.63.1'
+        if: env.RELEASE_TAG != 'v0.63.1'
         id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
 
       - name: Check ownership and publish in dependency order
         env:
-          CARGO_REGISTRY_TOKEN: ${{ github.ref_name == 'v0.63.1' && secrets.CARGO_REGISTRY_TOKEN || steps.auth.outputs.token }}
-        run: python3 scripts/publish.py
+          CARGO_REGISTRY_TOKEN: ${{ env.RELEASE_TAG == 'v0.63.1' && secrets.CARGO_REGISTRY_TOKEN || steps.auth.outputs.token }}
+        run: python3 "$RUNNER_TEMP/publish.py" --publish
 
       - name: Install from the public registry and test a fresh app
         run: |
           cd "$RUNNER_TEMP"
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           cargo install --locked --debug --root "$RUNNER_TEMP/installed" onrush-cli --version "=$version"
           export PATH="$RUNNER_TEMP/installed/bin:$PATH"
           rush new registry_test
