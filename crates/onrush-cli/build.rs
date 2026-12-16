@@ -1,8 +1,6 @@
 // Bind generated apps to the exact source revision used to build this CLI.
 fn main() {
     println!("cargo:rerun-if-env-changed=ONRUSH_RELEASE_REV");
-    println!("cargo:rerun-if-changed=../../.git/HEAD");
-    println!("cargo:rerun-if-changed=../../.git/refs");
     // Cargo records the release commit in a packaged crate. Never inherit
     // an unrelated checkout when installing inside another repository.
     let package = std::path::Path::new(".cargo_vcs_info.json");
@@ -10,6 +8,9 @@ fn main() {
     if packaged {
         println!("cargo:rerun-if-changed=.cargo_vcs_info.json");
         println!("cargo:rustc-env=ONRUSH_PACKAGED=1");
+    } else {
+        println!("cargo:rerun-if-changed=../../.git/HEAD");
+        println!("cargo:rerun-if-changed=../../.git/refs");
     }
     let revision = std::env::var("ONRUSH_RELEASE_REV")
         .ok()

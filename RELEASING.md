@@ -4,12 +4,10 @@
 
 **Any scaffold-visible or breaking change means bump + tag before it ships.**
 
-`rush new` and generator dependency recipes pin every generated onrush dependency
-to the full Git commit used to build the CLI (`rev`, not a mutable tag). The CLI
-build script embeds `git rev-parse HEAD`; archive builds must supply the full
-40-character `ONRUSH_RELEASE_REV`. Release builds must use a clean tagged checkout.
-The release guard checks that both scaffold pins equal the release checkout's commit.
-Tags remain release names and installation selectors, and must match the workspace version.
+A registry install of `onrush-cli` pins `onrush` and `onrush-test` to its exact
+version. Cargo’s `.cargo_vcs_info.json` records the commit for Git comparisons.
+Git installs pin the full checkout commit. An export without Git or Cargo
+metadata needs `ONRUSH_RELEASE_REV` set to the full 40-character commit ID.
 
 ## CI on main
 
@@ -153,50 +151,19 @@ section in `AGENTS.md` for the doctest setup.
    The tag must point at the commit that dated the section: bullets left under an
    `(unreleased)` heading above it mean the tag would ship them, and
    `just release-check` fails on that.
-3. **Doc pins** — generated scaffolds use the immutable source revision embedded
-   by the CLI build script. Hand-written installation examples use release tags;
-   update those examples to the new release:
+3. **Check the examples.** Update exact versions in the guide, `AGENTS.md`,
+   `REFERENCE.md`, rustdoc and crate READMEs. Update the umbrella `html_root_url`
+   and versioned API snapshots. Preserve the versions in historical records.
+   Run `scripts/check-release-pins.sh vX.Y.Z` and rehearse all workspace
+   archives on stable Cargo from a clean commit.
 
    ```sh
-   # the version you are moving OFF, escaped — e.g. v0\.13\.0 when cutting v0.14.0
-   grep -rn 'vX\.Y\.Z' --exclude-dir=target --exclude-dir=.git \
-     --exclude-dir=book --exclude=CHANGELOG.md .
+   cargo +stable publish --locked --dry-run -p 'onrush*'
+   python3 scripts/publish.py
    ```
 
-   Grep for the *old version string*, not for `tag = "…"` — the pins are not
-   all written the same way, and a `tag = "…"`-shaped `sed` silently misses
-   `dependencies.md`'s `cargo add --git … --tag vX.Y.Z` form. As of v0.14.0 the
-   hits are: 17 chapters under `docs/src/`, `README.md`, the illustrative pins
-   in this file and `AGENTS.md`, `onrush-storage-cloud`'s README, the
-   umbrella's crate-level doc example in `crates/onrush/src/lib.rs`, and the
-   illustrative invocations in `justfile` and `scripts/check-release-pins.sh`.
-   Since v0.22.0 the CLI install commands (`cargo install --locked --git … --tag
-   vX.Y.Z onrush-cli` in `README.md`, five chapters and `examples/site`) are
-   hits too: an untagged install builds `main`, whose scaffold pins an
-   unreleased commit.
-
-   One version string has no `v` and so escapes that grep: the umbrella's
-   `#![doc(html_root_url = "https://docs.rs/onrush/X.Y.Z")]` in
-   `crates/onrush/src/lib.rs`. Move it to the new version too (`just
-   release-check` fails while it lags). A bare-version grep (`X\.Y\.Z`) also
-   hits `#[deprecated(since = "X.Y.Z")]` attributes. Leave these historical versions alone.
-
-   `just release-check vX.Y.Z` (step 5) verifies the pin-*shaped* hits, so a
-   missed `tag = "…"` fails rather than shipping stale. It deliberately does not
-   police prose that merely cites a version — the two lines just above are
-   exactly that, and they are yours to keep current by reading this step.
-
-   Two kinds of hit must **not** be rewritten: statements of fact about an
-   older release (`presence.md`'s "presence ships in v0.4.0") and historical
-   records (`CHANGELOG.md`). Read each hit rather than blanket `sed`-ing.
-
-   Also check crate READMEs for the inverse: a crate added *after* the last tag
-   tells readers to depend on `branch = "main"` because no tag contains it
-   (`onrush-storage-cloud` did). Once the release ships it, that note becomes
-   wrong and should go back to a normal tag pin.
-
-   Skipping this step is how the docs came to pin `v0.4.0` for 92 commits —
-   including a whole MCP protocol migration — while `main` moved on.
+   The second command checks the planned order and registry owners without
+   uploading. Review any ownership changes before proceeding.
 4. **Merge** — land the bump PR on `main` with green CI (the `scaffold-smoke`
    job is the release gate: it proves the code the new tag will pin actually
    compiles what the CLI emits).
@@ -219,16 +186,25 @@ section in `AGENTS.md` for the doctest setup.
    git push origin vX.Y.Z
    ```
 
-   A bump that lands without this step leaves every documented
-   `tag = "vX.Y.Z"` line unresolvable (v0.16.0 did). `just release-check` with
-   no argument asks `git ls-remote --tags origin` and fails while the tag the
-   docs pin is missing; run it by hand after
-   merging (CI does not run it without a tag). Offline it only warns; set
-   `ONRUSH_REQUIRE_REMOTE_TAG=1` if you script it and want that to fail too.
+   Pushing the tag starts `release-guard.yml`. It checks the version, tests
+   the Git scaffold and verifies every archive before publishing. The script
+   derives the dependency order from Cargo metadata and uploads the CLI last.
+   The final job installs the CLI from crates.io and tests a new app.
+   Never move a published tag.
 
-   `release-guard.yml` re-runs the same checks on the pushed tag. If it fails
-   there, the tag is already public — mark the release bad and cut the next
-   patch rather than moving the tag.
+   For the initial release only, store a short-lived token for new Onrush
+   crates as `CARGO_REGISTRY_TOKEN` in GitHub Actions. Allow at least four
+   hours for [new crate limits](https://crates.io/docs/rate-limits).
+   Remove the secret after the first release. Configure
+   [Trusted Publishing](https://crates.io/docs/trusted-publishing) for each
+   crate using `onrush-rs/onrush` and `release-guard.yml` before the next tag.
+   Future tags use the official action to obtain a short-lived token.
+
+   On a partial upload, check the failure and rerun the failed job. It checks
+   every existing owner and skips a version only when its checksum and archived
+   commit match and it has not been yanked. Keep internal test dependencies
+   path-only to avoid publication cycles.
+
 6. **Publish the GitHub release.** After the tag guard passes, copy the dated
    changelog section into a notes file outside the checkout. Use absolute links
    to the tagged docs. Publish from the verified tag and check the Latest label.
@@ -238,83 +214,9 @@ section in `AGENTS.md` for the doctest setup.
    gh release view --json tagName,url
    ```
 
-7. **[future] Publish to crates.io** — check namespace ownership first.
-   Publish in dependency order, waiting for each
-   index update. Before publishing, verify ownership of **every** publishable workspace
-   crate using the generated inventory below. Stop on an unclaimed or unexpected
-   owner; never continue past a name collision or substitute a registry package
-   for an internal crate. Namespace ownership requires release-owner verification.
-   Everything in a tier can go in any order once the tier above
-   it has landed:
-
-   ```
-   1  onrush-core  onrush-macros  onrush-pubsub
-   2  onrush-cluster  onrush-orm  onrush-presence  onrush-view
-   3  onrush-web
-   4  onrush-admin  onrush-auth  onrush-channels  onrush-i18n  onrush-jobs
-      onrush-json  onrush-live  onrush-mcp  onrush-storage-cloud  onrush-test
-   5  onrush-introspect  onrush-mailer  onrush-webmcp
-   6  onrush            # the umbrella
-   7  onrush-cli        # last: its scaffold pins this release commit
-   ```
-
-   The generator below computes the *minimum* constraint and will place
-   `onrush-cli` in tier 3. The table above pushes it later on purpose —
-   publishing later than required is always safe, and if a run aborts partway, a
-   released CLI pointing at a half-published release is the worst thing to leave
-   behind. `onrush` genuinely belongs last of the libraries: since the extension
-   crates became optional dependencies of the umbrella (an app enables `auth`,
-   `mailer`, … as *features* of one pinned dependency rather than adding a git
-   line per crate), every crate in tiers 4 and 5 must be on the index before it
-   can go up.
-
-   Regenerate this list rather than hand-editing it — a new crate is easy to
-   forget, and three were missing from the version of this list that predated
-   v0.5.0:
-
-   ```sh
-   cargo metadata --no-deps --format-version 1 | python3 -c '
-   import json,sys
-   m=json.load(sys.stdin)
-   p={x["name"]:x for x in m["packages"] if x.get("publish")!=[]}
-   d={n:{y["name"] for y in v["dependencies"]
-         if y["name"] in p and y["kind"] in (None,"build")} for n,v in p.items()}
-   done=set()
-   while len(done)<len(p):
-       t=sorted(n for n in p if n not in done and d[n]<=done)
-       if not t: sys.exit("cycle: "+", ".join(sorted(set(p)-done)))
-       print("  ".join(t)); done|=set(t)'
-   ```
-
-   **Internal dev-dependencies must stay path-only** — `onrush-core = { path =
-   "../onrush-core" }`, never `{ workspace = true }`. Cargo only strips a
-   dev-dependency from the published manifest when it carries no version
-   requirement; inheriting from `[workspace.dependencies]` brings
-   `version = "X.Y.Z"` along, and crates.io then demands that version already
-   exist. For example, a versioned test dependency on the umbrella in
-   `onrush-auth` would create a cycle because the umbrella depends on
-   `onrush-auth`. The release check rejects these edges before tagging.
-
-   Check before a publish run:
-
-   ```sh
-   cargo metadata --no-deps --format-version 1 | python3 -c '
-   import json,sys
-   m=json.load(sys.stdin); n={x["name"] for x in m["packages"]}
-   bad=[(p["name"],d["name"]) for p in m["packages"] if p.get("publish")!=[]
-        for d in p["dependencies"]
-        if d["name"] in n and d["kind"]=="dev" and d["req"]!="*"]
-   print(bad or "ok")'
-   ```
-
-   Two other things that bite on a workspace this size:
-
-   - **Rate limits.** crates.io throttles *new* crate names, and 23 of them in
-     one sitting will hit it. Mail help@crates.io ahead of the run, or you
-     stall halfway with a partially published framework.
-   - **`--dry-run` can't rehearse this.** Until a crate's dependencies are
-     actually on crates.io, `cargo publish --dry-run` fails exactly the way a
-     real publish would. Only tier 1 gets a meaningful rehearsal.
+7. **Deploy the documentation.** The docs workflow holds deployment while the
+   CLI version is missing from crates.io. Run `gh workflow run docs.yml --ref main`
+   after the registry smoke test. Verify the homepage, feature links and guide.
 
 ## Homepage and guide
 
