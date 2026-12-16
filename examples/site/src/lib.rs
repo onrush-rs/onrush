@@ -341,7 +341,9 @@ async fn features() -> Result<Response> {
 /// strict mode. The pages are anonymous, so the static cache sits inside the pipeline.
 pub fn build_router(state: &AppState) -> PolicyRouter {
     let cache = StaticCache::in_memory();
-    let html = routes().layer(from_fn_with_state(cache, static_cache));
+    let html = routes()
+        .layer(from_fn_with_state(cache, static_cache))
+        .static_files("/static", crate_dir!("static"));
     PolicyRouter::browser(html, state.clone())
 }
 

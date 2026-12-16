@@ -50,6 +50,15 @@ async fn landing_and_features_pages_return_200() {
 
     client.get("/").await.assert_status(200);
     client.get("/features").await.assert_status(200);
+
+    // Every font used by the shared stylesheet ships with the app.
+    for path in include_str!("../templates/partials/site.css")
+        .split("url(\"")
+        .skip(1)
+        .filter_map(|part| part.split_once('"').map(|(path, _)| path))
+    {
+        client.get(&format!("/{path}")).await.assert_ok();
+    }
 }
 
 /// The pages describe the current resource story (derived pages, nesting, typed and
