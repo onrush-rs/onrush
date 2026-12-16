@@ -1275,8 +1275,7 @@ fn cmd_gen_mcp_at(
 
 /// The post-generation wiring recipe for `gen mcp` — pure, so tests can pin its two
 /// load-bearing claims: the MCP framework is a *feature* of the one pinned `onrush`
-/// dependency (never a second git line, and never a crates.io version — onrush
-/// isn't published), and the mount is its own `PolicyRouter::independently_authenticated`
+/// dependency, and the mount is its own `PolicyRouter::independently_authenticated`
 /// group — merged into the browser group, the CSRF middleware 403s every MCP call.
 #[cfg(test)]
 fn mcp_recipe(name: &str, wiring_file: &str, dep: gen_auth::AuthDep) -> String {
@@ -1691,12 +1690,12 @@ fn connect_failure(command: &str, message: String) -> String {
     if !message.contains("feature not enabled") {
         return message;
     }
-    let tag = release_tag();
+    let version = env!("CARGO_PKG_VERSION");
     format!(
         "{message}\n       \
          This `rush` binary was built without the driver for that DATABASE_URL. Either\n       \
          reinstall the CLI — current builds carry the `postgres` driver unconditionally:\n\n           \
-         cargo install --locked --git https://github.com/onrush-rs/onrush --tag {tag} onrush-cli\n\n       \
+         cargo install --locked onrush-cli --version ={version}\n\n       \
          or run the command through the app itself, whose scaffold carries a matching\n       \
          `postgres` feature:\n\n           \
          cargo run --features postgres -- {command}\n"
@@ -4019,57 +4018,26 @@ fn release_tag() -> String {
     format!("v{}", env!("CARGO_PKG_VERSION"))
 }
 
-/// The `rev`/`tag` of the project's git `onrush` dependency, read the same line-based
-/// way as [`manifest_depends_on_onrush`] (inline table or `[dependencies.onrush]`
-/// table). `None` for a path/workspace/registry dependency, which pins nothing.
+/// Compare only explicit pins. Leave version ranges and local overrides alone.
 fn manifest_onrush_pin(manifest: &str) -> Option<(&'static str, String)> {
-    // The value of `key = "…"` inside `text`, where `key` is a whole word.
-    fn quoted(text: &str, key: &str) -> Option<String> {
-        let mut from = 0;
-        while let Some(at) = text[from..].find(key) {
-            let start = from + at;
-            let before_ok = !text[..start]
-                .chars()
-                .next_back()
-                .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '-');
-            let rest = text[start + key.len()..].trim_start();
-            if before_ok && let Some(rest) = rest.strip_prefix('=') {
-                let rest = rest.trim_start().strip_prefix('"')?;
-                return Some(rest[..rest.find('"')?].to_string());
+    let doc = manifest.parse::<toml::Table>().ok()?;
+    for table in [
+        doc.get("dependencies"),
+        doc.get("dev-dependencies"),
+        doc.get("workspace").and_then(|ws| ws.get("dependencies")),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if let Some(dep) = table.get("onrush") {
+            if dep.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
+                continue;
             }
-            from = start + key.len();
-        }
-        None
-    }
-    let pin = |text: &str| {
-        if !text.contains("git") {
-            return None;
-        }
-        quoted(text, "rev")
-            .map(|v| ("rev", v))
-            .or_else(|| quoted(text, "tag").map(|v| ("tag", v)))
-    };
-
-    let mut in_onrush_table = false;
-    let mut table = String::new();
-    for line in manifest.lines() {
-        let t = line.trim();
-        if t.starts_with('#') {
-            continue;
-        }
-        if t.starts_with('[') {
-            in_onrush_table = t.starts_with("[dependencies.onrush]")
-                || t.starts_with("[dev-dependencies.onrush]");
-            continue;
-        }
-        if in_onrush_table {
-            table.push_str(t);
-            table.push('\n');
-        } else if (t.starts_with("onrush =") || t.starts_with("onrush=")) && t.contains('{') {
-            return pin(t);
+            let (kind, value) = readiness::pin(dep)?;
+            return (kind != "branch").then(|| (kind, value.to_owned()));
         }
     }
-    pin(&table)
+    None
 }
 
 /// The mismatch message when the project's pinned onrush is not the release this CLI
@@ -4079,6 +4047,7 @@ fn pin_mismatch(manifest: &str, cli_tag: &str, cli_rev: &str) -> Option<String> 
     let (kind, value) = manifest_onrush_pin(manifest)?;
     let matches = match kind {
         "tag" => value == cli_tag,
+        "version" => value == cli_tag.trim_start_matches('v'),
         // git accepts any unambiguous abbreviation of 4+ hex digits, in either case.
         _ => {
             let rev = value.to_ascii_lowercase();
@@ -4094,7 +4063,11 @@ fn pin_mismatch(manifest: &str, cli_tag: &str, cli_rev: &str) -> Option<String> 
     // the install hint would be nonsense; the pin itself is what needs fixing.
     let installable =
         kind == "tag" || (!value.is_empty() && value.bytes().all(|b| b.is_ascii_hexdigit()));
-    let install = if installable {
+    let install = if kind == "version" {
+        format!(
+            " Install the matching CLI with `cargo install --locked onrush-cli --version ={value}`."
+        )
+    } else if installable {
         format!(
             " Install the matching CLI (`cargo install --locked --git \
              https://github.com/onrush-rs/onrush onrush-cli --{kind} {value}`) or move the pin."
@@ -4359,7 +4332,7 @@ COMMANDS:
     doctor [--production] [--database]  Check an app, optionally including the live schema
     upgrade [--out <new-directory>]      Preview dependency and scaffold changes
     upgrade --patch-from <directory>     Print a three-way scaffold patch
-    upgrade --apply-pins                 Update Onrush Git pins in Cargo.toml
+    upgrade --apply-pins                 Update exact Onrush pins in Cargo.toml
     gen deployment [--dry-run]          Generate host deployment, backup and health scripts
     gen i18n <default> [languages...]   Set up Fluent and translation files
     i18n audit [--strict]               Find literal text and attributes in templates
@@ -4960,17 +4933,14 @@ mod tests {
         );
         assert!(recipe.contains("\"acme\""), "got: {recipe}");
         // A manifest we couldn't edit → the manifest step, naming the umbrella's
-        // `mcp` FEATURE on the one git+tag-pinned `onrush` dependency. There is no
-        // separate `onrush-mcp` line any more, and a crates.io version would fail
-        // to resolve regardless (onrush isn't published there).
+        // MCP feature on the same dependency the scaffold uses.
         let recipe = mcp_recipe("acme", "src/main.rs", AuthDep::Manual);
         let line = gen_auth::umbrella_feature_line("mcp");
         assert!(recipe.contains(&line), "got: {recipe}");
         assert!(!recipe.contains("onrush-mcp = "), "got: {recipe}");
         assert!(!recipe.contains("onrush = \"0.1\""), "got: {recipe}");
         assert!(recipe.contains("src/main.rs"), "got: {recipe}");
-        assert!(line.contains("git = \"https://github.com/onrush-rs/onrush\""));
-        assert!(line.contains(&format!("rev = \"{}\"", generators::release_revision())));
+        assert!(line.contains(&generators::dependency_source()));
         assert!(line.contains("features = [\"mcp\"]"));
     }
 
@@ -5038,8 +5008,8 @@ mod tests {
         );
         assert!(
             msg.contains(&format!(
-                "cargo install --locked --git https://github.com/onrush-rs/onrush --tag {} onrush-cli",
-                release_tag()
+                "cargo install --locked onrush-cli --version ={}",
+                env!("CARGO_PKG_VERSION")
             )),
             "got: {msg}"
         );
@@ -5517,6 +5487,17 @@ mod tests {
         assert!(!manifest_depends_on_onrush(
             "[workspace]\nmembers = [\"crates/onrush\"]\n"
         ));
+    }
+
+    #[test]
+    fn exact_registry_pins_check_the_version_without_a_git_hint() {
+        for dep in ["'=0.63.1'", "{ version = '=0.63.1', features = ['auth'] }"] {
+            let manifest = format!("[dependencies]\nonrush = {dep}");
+            assert_eq!(pin_mismatch(&manifest, "v0.63.1", "abcde"), None);
+            let msg = pin_mismatch(&manifest, "v0.64.0", "abcde").unwrap();
+            assert!(msg.contains("onrush-cli --version =0.63.1"), "{msg}");
+        }
+        assert_eq!(manifest_onrush_pin("[dependencies]\nonrush = '0.63'"), None);
     }
 
     #[test]

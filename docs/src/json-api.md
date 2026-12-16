@@ -6,12 +6,11 @@ Add the dependency and you get JSON endpoints.
 
 ## Add the dependency
 
-onrush is not on crates.io yet. Depend on it from git. Pin it to the same revision as
-the rest of your app. `rush new` writes `rev = "<sha>"`. A release tag also works:
+Enable the feature on your existing `onrush` dependency. Keep the version that `rush new` selected.
 
 ```toml
 [dependencies]
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["json"] }
+onrush = { version = "=0.63.1", features = ["json"] }
 ```
 
 ## Mount the API

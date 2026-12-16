@@ -31,14 +31,14 @@ third-party dependency, so there is no feature to enable.
 
 ```toml
 [dependencies]
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0" }
+onrush = { version = "=0.63.1" }
 ```
 
 If you do not use the umbrella crate, you can depend on `onrush-channels` directly:
 
 ```toml
 [dependencies]
-onrush-channels = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0" }
+onrush-channels = { version = "=0.63.1" }
 ```
 
 ## Mount the endpoint

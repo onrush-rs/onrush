@@ -32,7 +32,7 @@ After chapter 5, try [Review an article](tutorial/editor-review.md). Generate a 
 Install the `rush` CLI first. The binary is `rush`. The crate is `onrush-cli`:
 
 ```sh
-cargo install --locked --git https://github.com/onrush-rs/onrush --tag v0.63.0 onrush-cli
+cargo install --locked onrush-cli
 ```
 
 > Do not run `cargo install rush-cli` or `cargo install rush`. Those names resolve to

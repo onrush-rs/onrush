@@ -95,7 +95,7 @@ state. Only the statement budgets and unmodified editor are enforced.
 
 ```toml
 [dev-dependencies]
-onrush-test = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0" }
+onrush-test = { version = "=0.63.1" }
 ```
 
 Tests run against an in-memory SQLite database.

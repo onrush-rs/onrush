@@ -112,7 +112,7 @@ serde_json = { workspace = true, optional = true }
 # Cargo.toml only) does NOT touch this `version`, since it isn't
 # `workspace = true` — bump it by hand too, or this crate will refuse to
 # resolve against the rest of a bumped workspace.
-onrush-jobs = { path = "../onrush-jobs", version = "0.63.0", optional = true, default-features = false }
+onrush-jobs = { path = "../onrush-jobs", version = "0.63.1", optional = true, default-features = false }
 onrush-orm = { workspace = true, optional = true }
 
 [dev-dependencies]

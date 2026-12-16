@@ -1,9 +1,9 @@
 # The CLI
 
-The CLI binary is `rush`. It is not on crates.io. The `rush-cli` crate there is an unrelated project. Install the CLI from git:
+Install the `onrush-cli` package from crates.io. It provides the `rush` command.
 
 ```sh
-cargo install --locked --git https://github.com/onrush-rs/onrush --tag v0.63.0 onrush-cli
+cargo install --locked onrush-cli
 ```
 
 ## Commands
@@ -54,7 +54,7 @@ See [Choosing the id type](#choosing-the-id-type---id).
 - `AGENTS.md` and `.mcp.json`: agent tooling for the app itself.
 - `Cargo.toml`: it has these entries:
   - edition 2024
-  - ONE `onrush` git dependency, pinned to the release commit of the CLI with `rev = "<full commit>"` (a tag can move, a commit cannot; the README shows the same release as `tag = "v0.63.0"`), with `features = ["introspect", "dev-agent"]`. Every extension is a feature of that crate, and a comment lists them.
+  - `onrush` pinned to the CLI version, with `features = ["introspect", "dev-agent"]`. Every extension is a feature of that crate, and a comment lists them.
   - `onrush-test` as a dev-dependency
   - a `postgres` feature
   - `default-run = "<name>"`. The scaffold ships three binaries (the app, the seed and the console). `default-run` keeps a bare `cargo run` unambiguous.
@@ -813,7 +813,7 @@ rush upgrade --out ../review
 git diff --no-index src/lib.rs ../review/src/lib.rs
 ```
 
-After reviewing the scaffold, apply the CLI revision to the app's Git pins.
+After reviewing the scaffold, update both framework dependencies together.
 
 ```sh
 rush upgrade --apply-pins
@@ -822,15 +822,12 @@ cargo check
 cargo test --locked
 ```
 
-`--apply-pins` changes only `Cargo.toml`. It replaces the `tag`, `branch` or
-`rev` selector on `onrush` and, if present, `onrush-test` with the full commit
-used to build this CLI. It preserves comments, features and app code.
-It checks both dependencies before writing. Run `cargo check` to update
-`Cargo.lock`, including when a previous run already updated the pins.
-
-Use the scaffold's direct Git dependencies on `https://github.com/onrush-rs/onrush`.
-Handle workspace inheritance, local paths, renamed dependencies and forks
-manually. Keep the two revisions together.
+`--apply-pins` checks both dependencies before writing `Cargo.toml`. It updates
+exact crates.io versions to the CLI version. For direct Git dependencies on
+`https://github.com/onrush-rs/onrush` it replaces the tag, branch or revision
+with the CLI commit. Comments and features stay intact. Review paths, forks,
+version ranges and inherited dependencies manually. Run `cargo check` to
+refresh `Cargo.lock`.
 
 ### Review a scaffold patch
 
@@ -852,7 +849,7 @@ Review the skipped paths separately. An empty patch means there are no
 automatic changes. The patch can contain local context, so keep it private.
 
 Inspect the patch and apply it with `git apply ../scaffold.patch` when
-ready. Run `rush upgrade --apply-pins` to handle any remaining direct Git
+ready. Run `rush upgrade --apply-pins` to handle any remaining direct
 pins, `cargo check` to refresh the lockfile, then `cargo test --locked`.
 
 ### `rush gen deployment`
@@ -1325,11 +1322,11 @@ error: not inside an onrush app: no Cargo.toml with an `onrush` dependency found
 
 ## Pin check
 
-These commands compare the `onrush` git pin of the project with the CLI: `rush dev`, `gen`, `db`, `routes`, `schema`, `seed` and `console`. They compare it with the tag that the version of this CLI names (`v0.63.0`) or with its commit. The pin is `tag = "…"` or `rev = "…"`. The CLI reads it from the own `Cargo.toml` of the project, or from the workspace
-one that it inherits from. When
-they differ, the command prints a `warning:` and continues. The generated code and the printed
-wiring follow the release of the CLI, not the release of the project. Install the matching CLI or move the
-pin. Set `RUSH_NO_PIN_WARNING=1` to silence the warning (for example, for a CLI that you skewed on purpose, or a CI log).
+`rush dev`, `gen`, `db`, `routes`, `schema`, `seed` and `console` compare the app’s
+exact `onrush` version, Git tag or commit with the CLI. They also check inherited
+workspace dependencies. A mismatch prints a warning and the command continues.
+The CLI generates code for its own version. Install the matching CLI or change
+the project pin. Set `RUSH_NO_PIN_WARNING=1` to silence the warning.
 
 ## Generator safety
 
@@ -1356,7 +1353,7 @@ COMMANDS:
     doctor [--production] [--database]  Check an app, optionally including the live schema
     upgrade [--out <new-directory>]      Preview dependency and scaffold changes
     upgrade --patch-from <directory>     Print a three-way scaffold patch
-    upgrade --apply-pins                 Update Onrush Git pins in Cargo.toml
+    upgrade --apply-pins                 Update exact Onrush pins in Cargo.toml
     gen deployment [--dry-run]          Generate host deployment, backup and health scripts
     gen i18n <default> [languages...]   Set up Fluent and translation files
     i18n audit [--strict]               Find literal text and attributes in templates

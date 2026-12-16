@@ -84,3 +84,6 @@ libc = "0.2"
 # `TcpListener` to count `notify()`'s HTTP attempts rather than hitting a real
 # `rush dev`-spawned app.
 tokio = { workspace = true, features = ["test-util", "net"] }
+
+[build-dependencies]
+serde_json.workspace = true

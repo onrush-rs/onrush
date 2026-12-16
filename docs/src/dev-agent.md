@@ -42,7 +42,7 @@ if in_dev {
 It uses the `dev-agent` feature, which implies `introspect`:
 
 ```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["introspect", "dev-agent"] }
+onrush = { version = "=0.63.1", features = ["introspect", "dev-agent"] }
 ```
 
 **2. Install Claude Code and sign in.** This is the whole second step. You do not export an API key:

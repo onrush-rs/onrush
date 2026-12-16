@@ -4,15 +4,15 @@
 
 Naming, in one line: the framework and its crates are **onrush** (`onrush`, `onrush-orm`, …) and the app type is `Onrush`. The short name `rush` stays in the CLI binary (`rush new`), the derive attribute (`#[rush(...)]`), the client attributes (`rush-click`, `data-rush-*`) and the env vars (`RUSH_ENV`, `RUSH_HOST`).
 
-onrush is not on crates.io yet. Depend on it from git, pinned to a release tag:
+Keep the framework and its test helpers on the same release.
 
 ```toml
 [dependencies]
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0" }
+onrush = { version = "=0.63.1" }
 tokio = { version = "1", features = ["full"] }
 
 [dev-dependencies]
-onrush-test = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0" }
+onrush-test = { version = "=0.63.1" }
 ```
 
 ```rust
@@ -566,7 +566,7 @@ See [the docs](docs/src/introspection-observability.md#connect-from-an-mcp-clien
 The baseline is dependency-light (Prometheus scrape and `tracing` logs). For **OpenTelemetry** (OTLP span export and W3C distributed-trace propagation), turn on the opt-in `otel` feature:
 
 ```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["otel"] }
+onrush = { version = "=0.63.1", features = ["otel"] }
 ```
 
 Then set `OTEL_EXPORTER_OTLP_ENDPOINT` (and optionally `OTEL_SERVICE_NAME`). `tracing` spans then export over OTLP. The request middleware joins any inbound `traceparent` trace. With the feature off (the default), onrush compiles none of the OpenTelemetry crates.
@@ -655,7 +655,7 @@ mailer.deliver(
 For production, enable the **`smtp` feature**. It gives the first-party `SmtpAdapter`, a `lettre` transport over rustls with no OpenSSL:
 
 ```rust
-// onrush-mailer = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["smtp"] }
+// onrush-mailer = { version = "=0.63.1", features = ["smtp"] }
 let smtp = SmtpAdapter::builder("smtp.example.com")
     .starttls()
     .credentials("apikey", "s3cret")
@@ -672,7 +672,7 @@ See [`crates/onrush-mailer`](crates/onrush-mailer).
 ## The CLI
 
 ```sh
-cargo install --locked --git https://github.com/onrush-rs/onrush --tag v0.63.0 onrush-cli   # installs `rush`
+cargo install --locked onrush-cli   # installs `rush`
 
 rush new my_blog
 cd my_blog
@@ -823,7 +823,7 @@ See ["Vendoring remote assets"](docs/src/views-templating.md#vendoring-remote-as
 **MSRV (minimum supported Rust version): 1.95**, edition 2024. `rust-toolchain.toml` pins it exactly. The floor is a requirement of Toasty 0.12, not only the 1.85 minimum of the edition itself.
 CI tests against that pin on every change. It also has an advisory (non-blocking) lane against current stable. This lane is an early warning before the next bump. See `.github/workflows/ci.yml`.
 A `cargo-deny` lane checks every dependency update against known security advisories, license terms and un-vetted sources (policy and rationale in `deny.toml`).
-The workspace is extensively tested (unit tests, integration tests and doctests across every crate, clippy-clean). But onrush is **in beta and distributed through Git**. Depend on it through git (pin a rev or tag for reproducible builds).
+The workspace is extensively tested (unit tests, integration tests and doctests across every crate, clippy-clean). Onrush is **in public beta**. Commit your application’s `Cargo.lock` for reproducible builds.
 Toasty itself is young. Track its releases when you plan production use.
 
 ## License

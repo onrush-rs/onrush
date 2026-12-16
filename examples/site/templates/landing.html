@@ -29,14 +29,13 @@ pub struct Note {
 <section class="wrap split" id="start">
   <div>
     <h2>Start with a notebook</h2>
-    <p>Use Rust 1.95 or newer and Git. The CLI creates a project with SQLite, adds the pages and writes a test for the full editing flow.</p>
+    <p>Use Rust 1.95 or newer. The CLI creates a project with SQLite, adds the pages and writes a test for the full editing flow.</p>
     <p>Open <a href="http://localhost:4321/notes">localhost:4321/notes</a> once the server starts. Leave the title blank to see the validation rule at work.</p>
     <a href="https://github.com/onrush-rs/onrush/blob/main/docs/src/beta.md">Read the beta scope →</a>
   </div>
   <figure>
     <figcaption>Terminal</figcaption>
-    <pre class="commands"><code class="language-bash">cargo install --locked --git https://github.com/onrush-rs/onrush \
-  --tag v0.63.0 onrush-cli
+    <pre class="commands"><code class="language-bash">cargo install --locked onrush-cli
 rush new field_notes
 cd field_notes
 rush gen resource Note 'title:string{required,max_length=140}' body:text

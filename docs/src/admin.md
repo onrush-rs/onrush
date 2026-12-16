@@ -9,12 +9,11 @@ another user. The rules of the app then apply to that user, exactly as they appl
 
 ## Add the dependency
 
-onrush is not on crates.io yet. Depend on it from git. Use the same release tag as the rest of
-your app (the pin of the scaffold):
+Enable the feature on your existing `onrush` dependency. Keep the version that `rush new` selected.
 
 ```toml
 [dependencies]
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["admin"] }
+onrush = { version = "=0.63.1", features = ["admin"] }
 ```
 
 ## Mount an admin

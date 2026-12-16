@@ -988,7 +988,7 @@ feature and use the pieces directly:
 
 ```toml
 [dependencies]
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["auth"] }
+onrush = { version = "=0.63.1", features = ["auth"] }
 ```
 
 ### `AuthUser`

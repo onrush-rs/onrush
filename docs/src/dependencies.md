@@ -13,18 +13,16 @@ edition = "2024"
 default-run = "my_app"
 
 [features]
+asset-digest = ["onrush/asset-digest"]
 # Swap SQLite (the default) for Postgres with no code changes: build with
 # `--features postgres` and set DATABASE_URL=postgres://…  — Toasty picks the driver
 # from the URL scheme; the only thing you change is the connection string.
 postgres = ["onrush/postgres"]
 
 [dependencies]
-# onrush isn't on crates.io yet, so depend on it from git, pinned to the release
-# commit this CLI was built from. Keep the full immutable `rev` in version control.
-#
-# ONE dependency, one pin: every extension ships as a FEATURE of this crate and is
-# re-exported as `onrush::<name>`, so there is never a second git line to keep in
-# lockstep. `introspect` and `dev-agent` are on out of the box — framework
+# Keep onrush and onrush-test pinned to the same release.
+# Enable extensions here and import them as onrush::<name>.
+# `introspect` and `dev-agent` are on out of the box — framework
 # introspection over MCP (see .mcp.json and src/lib.rs), and the in-page dev chat
 # overlay built on it. To drop one, remove it from this list AND its mount in
 # src/lib.rs (the `IntrospectServer` / `AgentServer` lines) — the feature gates
@@ -45,14 +43,14 @@ postgres = ["onrush/postgres"]
 #
 # An extension's own opt-ins forward as `<extension>-<flag>`, e.g. `mailer-smtp`,
 # `auth-passkeys`, `i18n-error-pages`.
-onrush = { git = "https://github.com/onrush-rs/onrush", rev = "<REV>", features = ["introspect", "dev-agent"] }
+onrush = { version = "=0.63.1", features = ["introspect", "dev-agent"] }
 tokio = { version = "1", features = ["full"] }
 # `#[derive(toasty::Model)]` resolves through the prelude, so there's no direct toasty
 # dependency; views are authored as HTML templates under `templates/`.
 
 [dev-dependencies]
 # In-memory request tests with cookies + CSRF handled for you (see tests/web.rs).
-onrush-test = { git = "https://github.com/onrush-rs/onrush", rev = "<REV>" }
+onrush-test = { version = "=0.63.1" }
 
 # What `rush gen` follows for new resources, auth and jobs (`--id uuid|i64` on a
 # command overrides `id`). Ids are opaque strings in URLs, JSON and MCP.
@@ -61,34 +59,15 @@ onrush-test = { git = "https://github.com/onrush-rs/onrush", rev = "<REV>" }
 id = "uuid"
 ```
 
-`<REV>` stands for the full commit hash of the release that built your CLI.
+## Pinned by default
 
-## Why git dependencies?
+`cargo install --locked onrush-cli` installs the `rush` binary. When you run
+`rush new` it pins `onrush` and `onrush-test` to the CLI version. The leading
+`=` asks Cargo for exactly that release. Commit your app’s `Cargo.lock` too.
 
-**onrush is not published on crates.io yet.** The git repository (`https://github.com/onrush-rs/onrush`) is the source of truth. Because of this, onrush is a `git` dependency:
-
-```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0" }
-```
-
-Normally there is exactly one such line. The extensions are features of it. They are not separate git dependencies. The only other onrush entry in a scaffolded app is `onrush-test` under `[dev-dependencies]`.
-
-Do **not** write version dependencies such as `onrush = "0.1"`. There is nothing to resolve. The `rush` crate on crates.io has a similar name, but it is an unrelated project. (Some snippets used to have `# or from crates.io` comments. They were wrong for the same reason.)
-
-All onrush crates are in one workspace at that URL. Cargo resolves them from one clone. Their versions cannot differ from each other in one lockfile update.
-
-### Pinned by default
-
-Since v0.1.0, `rush new` pins every onrush dependency to the release of the CLI itself. A new app builds against a stable snapshot. The scaffold uses the immutable `rev` of the release commit. An *unpinned* git dependency tracks the default branch. Each `cargo update` can move you to a newer commit. Drop the pin only when you want to track main (pre-1.0: expect breakage). These forms are available:
-
-```toml
-# A release tag:
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0" }
-# Or an exact commit:
-onrush = { git = "https://github.com/onrush-rs/onrush", rev = "aac224b" }
-```
-
-`onrush-test` is the one other onrush pin in an app. Keep it on the **same** tag or rev as `onrush`. Different revisions of crates from the same workspace produce two copies of shared types. They also produce confusing "expected `X`, found `X`" trait errors. Extensions cannot have a different revision: when you enable `auth`, cargo resolves `onrush-auth` at the revision of `onrush`.
+A CLI installed from Git pins both dependencies to the full commit it was
+built from. Use this to try an unreleased change. Mixing Git and crates.io
+copies can produce two incompatible versions of the same Rust type.
 
 ## The umbrella crate: `onrush`
 
@@ -158,7 +137,7 @@ Each extension is its own crate. An app pays only for what it uses. You never na
 To turn on the JSON API and background jobs, make one edit:
 
 ```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["introspect", "json", "jobs"] }
+onrush = { version = "=0.63.1", features = ["introspect", "json", "jobs"] }
 ```
 
 `rush gen auth`, `rush gen mailer`, `rush gen job`, `rush gen mcp` and `rush gen resource --json` each extend that features list for you. If a command cannot edit the manifest safely, it prints the line to add.
@@ -205,14 +184,9 @@ smtp = ["onrush/mailer-smtp"]
 
 ## Adding an extension
 
-`cargo add` understands git sources. To add an extension, run:
+Add the feature to the `onrush` entry that `rush new` wrote. For example,
+to enable JSON in a new app, keep the existing version and features.
 
-```sh
-cargo add onrush --git https://github.com/onrush-rs/onrush --tag v0.63.0 --features json
+```toml
+onrush = { version = "=0.63.1", features = ["introspect", "dev-agent", "json"] }
 ```
-
-If an app already depends on `onrush`, add a name to the existing `features` list. You need no new source and no second pin.
-
-Manifests from `rush new` use an immutable `rev` for the source commit that
-built the CLI. The tag-based installation examples in this guide select a named
-release. Also commit the `Cargo.lock` of the application.

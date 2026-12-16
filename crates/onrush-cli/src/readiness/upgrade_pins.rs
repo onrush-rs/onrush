@@ -1,4 +1,4 @@
-//! Change only the source selectors of the scaffold's direct Git dependencies.
+//! Change only the source selectors of the scaffold's direct dependencies.
 use super::{Result, read};
 use std::{fs, io::Write, path::Path};
 
@@ -50,6 +50,7 @@ fn updated(source: &str, revision: &str) -> Result<String> {
         }
     }
     let mut edits = Vec::new();
+    let mut git_source = None;
     for (section, name) in [
         ("dependencies", "onrush"),
         ("dev-dependencies", "onrush-test"),
@@ -60,7 +61,7 @@ fn updated(source: &str, revision: &str) -> Result<String> {
             .and_then(|item| item.as_table_like());
         let manual = || {
             format!(
-                "Review {name} manually. Expected a direct Git dependency on https://github.com/onrush-rs/onrush with one rev, tag or branch."
+                "Review {name} manually. Expected an exact crates.io version or a direct Git dependency on https://github.com/onrush-rs/onrush with one rev, tag or branch."
             )
         };
         let Some(dep) = deps.and_then(|table| table.get(name)) else {
@@ -69,16 +70,34 @@ fn updated(source: &str, revision: &str) -> Result<String> {
             }
             return Err(manual());
         };
+        let git = dep.get("git").is_some();
+        if git_source.replace(git).is_some_and(|prev| prev != git)
+            || ["workspace", "path", "registry", "registry-index", "package"]
+                .iter()
+                .any(|key| dep.get(key).is_some())
+        {
+            return Err(manual());
+        }
+        if !git {
+            let version = dep.get("version").unwrap_or(dep);
+            let old = version
+                .as_str()
+                .and_then(|v| v.strip_prefix('='))
+                .ok_or_else(manual)?;
+            if old != env!("CARGO_PKG_VERSION") {
+                edits.push((
+                    version.span().ok_or_else(manual)?,
+                    format!("\"={}\"", env!("CARGO_PKG_VERSION")),
+                ));
+            }
+            continue;
+        }
         let table = dep.as_table_like().ok_or_else(manual)?;
         let url = table
             .get("git")
             .and_then(|item| item.as_str())
             .ok_or_else(manual)?;
-        if !SOURCES.contains(&url)
-            || ["workspace", "path", "registry", "package"]
-                .iter()
-                .any(|key| table.contains_key(key))
-        {
+        if !SOURCES.contains(&url) || table.contains_key("version") {
             return Err(manual());
         }
         let mut selectors = ["rev", "tag", "branch"]
@@ -116,7 +135,7 @@ pub(super) fn apply(root: &Path) -> Result {
     let revision = crate::generators::release_revision();
     let after = updated(&before, &revision)?;
     if before == after {
-        println!("Cargo.toml already pins Onrush to {revision}.");
+        println!("Cargo.toml already matches this CLI.");
         return Ok(());
     }
     let mut temp = tempfile::NamedTempFile::new_in(root).map_err(|e| e.to_string())?;
@@ -130,7 +149,7 @@ pub(super) fn apply(root: &Path) -> Result {
     }
     temp.persist(&path).map_err(|e| e.to_string())?;
     println!(
-        "Pinned Onrush to {revision} in Cargo.toml. Run cargo check to refresh Cargo.lock, then cargo test --locked."
+        "Updated Onrush pins in Cargo.toml. Run cargo check to refresh Cargo.lock, then cargo test --locked."
     );
     Ok(())
 }
@@ -149,6 +168,29 @@ other = { git = "https://example.com/other", rev = "abc" }
 git = 'https://github.com/onrush-rs/onrush.git'
 branch  = 'main' # tests
 "#;
+
+    #[test]
+    fn registry_updates_preserve_features_and_reject_mixed_sources() {
+        let input = "[dependencies]\nonrush = { version = \"=0.1.0\", features = ['auth'] } # app\n[dev-dependencies]\nonrush-test = \"=0.1.0\"\n";
+        let wanted = input.replace("=0.1.0", &format!("={}", env!("CARGO_PKG_VERSION")));
+        assert_eq!(updated(input, "abcd").unwrap(), wanted);
+        assert_eq!(updated(&wanted, "abcd").unwrap(), wanted);
+        assert!(updated(&input.replace("=0.1.0", "0.1"), "abcd").is_err());
+        assert!(
+            updated(
+                &input.replace("version =", "path = '../app', version ="),
+                "abcd"
+            )
+            .is_err()
+        );
+        assert!(
+            updated(
+                &input.replace("version =", "registry = 'other', version ="),
+                "abcd"
+            )
+            .is_err()
+        );
+    }
 
     #[test]
     fn updates_only_the_pin_spans_and_preserves_line_endings() {

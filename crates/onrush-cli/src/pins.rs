@@ -591,7 +591,7 @@ const I64_PINS: &[(&str, &str)] = &[
     ),
     (
         "new:pin_app/Cargo.toml",
-        "156d9fd25853feb1195c05f507739732282ab6c8798beec40177ee57e8deda2e",
+        "30de914a72d024adb92a233df6458e31b5f3662e159d9002da4ebf18e18d5275",
     ),
     (
         "new:pin_app/tests/web.rs",

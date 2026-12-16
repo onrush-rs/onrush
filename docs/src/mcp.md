@@ -26,12 +26,11 @@ The generator does these things:
 - It inserts the mount line in the correct place (see below).
 
 It prints the last two steps as a recipe only when an anchor is missing. To do it by hand, add
-the feature name to the dependency that you already have. onrush is **not** on crates.io, so
-keep the git and tag form:
+the feature name to the dependency that you already have. Keep the existing version.
 
 ```toml
 # Cargo.toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["mcp"] }
+onrush = { version = "=0.63.1", features = ["mcp"] }
 ```
 
 ## A server in a few lines
@@ -772,7 +771,7 @@ inside a distributed trace can carry it straight into a tool, resource or prompt
 with the same opt-in `otel` feature that the rest of onrush uses:
 
 ```toml
-onrush = { git = "https://github.com/onrush-rs/onrush", tag = "v0.63.0", features = ["mcp", "otel"] }
+onrush = { version = "=0.63.1", features = ["mcp", "otel"] }
 ```
 
 With the feature on, every dispatched request runs inside a span. This includes the long-lived

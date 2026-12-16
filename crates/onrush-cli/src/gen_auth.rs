@@ -481,8 +481,8 @@ pub(crate) fn cmd_gen_auth_at(
             missing.join(" + ")
         );
         println!(
-            "        onrush = {{ git = \"https://github.com/onrush-rs/onrush\", rev = \"{}\", features = [{}] }}",
-            crate::generators::release_revision(),
+            "        onrush = {{ {}, features = [{}] }}",
+            crate::generators::dependency_source(),
             missing
                 .iter()
                 .map(|f| format!("\"{f}\""))
@@ -1851,11 +1851,11 @@ pub fn ensure_umbrella_feature(root: &Path, feature: &str) -> AuthDep {
 
 /// The `onrush` dependency line a user should end up with when
 /// [`ensure_umbrella_feature`] couldn't edit the manifest itself — the same
-/// git+tag pin the scaffold emits, with the extension's feature named.
+/// source the scaffold uses, with the extension's feature named.
 pub fn umbrella_feature_line(feature: &str) -> String {
     format!(
-        r#"onrush = {{ git = "https://github.com/onrush-rs/onrush", rev = "{}", features = ["{feature}"] }}"#,
-        crate::generators::release_revision()
+        r#"onrush = {{ {}, features = ["{feature}"] }}"#,
+        crate::generators::dependency_source()
     )
 }
 
