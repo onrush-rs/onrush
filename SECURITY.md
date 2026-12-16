@@ -2,7 +2,9 @@
 
 Please keep security reports private. Avoid public issues, discussions, pull requests and public proof-of-concept repositories.
 
-Use [Report a vulnerability](https://github.com/onrush-rs/onrush/security/advisories/new) on GitHub. If that option is unavailable, contact a maintainer privately through an existing trusted channel. If you have no private channel, open an issue asking only for a private contact method. Leave out the affected component and all technical details.
+1. On GitHub, open **Security** and choose [Report a vulnerability](https://github.com/onrush-rs/onrush/security/advisories/new) if available.
+2. If the form is unavailable, contact a maintainer through an existing private channel.
+3. If you have no private channel, open a public issue asking “How can I contact a maintainer privately?” Leave out the affected component and all technical details.
 
 Include the Onrush revision, affected feature, expected behavior, observed impact and a minimal local example using synthetic data. Remove credentials, cookies, personal data and production URLs. Test only applications you own or have permission to test.
 

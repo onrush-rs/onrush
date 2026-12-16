@@ -8,6 +8,8 @@
 
 Use Rust 1.95 or newer and Git. SQLite is bundled. The first build downloads and compiles dependencies.
 
+For an untagged build, [install by revision](CONTRIBUTING.md#try-an-unreleased-commit) and start below at `rush new`.
+
 ```sh
 cargo install --locked --git https://github.com/onrush-rs/onrush --tag v0.63.0 onrush-cli
 rush new field_notes
