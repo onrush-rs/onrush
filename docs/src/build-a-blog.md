@@ -21,11 +21,15 @@ We build the blog as you do in a real project. We scaffold an app with the `rush
    relate it to `Post` and show comments on the post page.
 6. **[Going further](tutorial/going-further.md)** — see the complete example app and find where to
    learn pagination, uploads, live views, a JSON API and authentication.
-7. **[Going distributed](tutorial/going-distributed.md)** (experimental) — take the live
-   reactions counter from chapter 4 and make it span two clustered nodes. You change no
+7. **[Going distributed](tutorial/going-distributed.md)** (experimental) — take the example blog’s live
+   reactions counter and make it span two clustered nodes. You change no
    application code.
 
 After chapter 5, try [Review an article](tutorial/editor-review.md). Generate a form, check a fee, and compare two private versions of a review. The example runs against SQLite in memory.
+
+Chapters 1–5 use the app you create. The finished examples and the two-node
+exercise use the [Onrush checkout](getting-started.md#run-the-blog-example).
+Keep these directories separate so each app has its own database.
 
 ## Before you start
 

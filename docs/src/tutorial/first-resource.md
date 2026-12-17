@@ -18,7 +18,7 @@ rush gen resource Post title:string body:text published:bool --controller
 > [The CLI](../cli.md#rush-gen-resource-name-fieldtype-) and
 > [Controllers & routing](https://github.com/onrush-rs/onrush/blob/main/crates/onrush-web/docs/controllers-routing.md#derived-pages).
 
-The CLI creates six files and edits two more:
+The CLI creates six files and updates three:
 
 ```text
 created  src/resources/post.rs              # the Post model
@@ -29,9 +29,10 @@ created  templates/posts_form.html
 created  tests/posts_crud.rs                # end-to-end CRUD tests through the real router
 updated  src/resources/mod.rs               # added `pub mod post;`
 updated  src/controllers/mod.rs             # added `pub mod post_controller;`
+updated  src/lib.rs                         # mounted /posts
 ```
 
-It also **wires the resource into `src/lib.rs`** for you. It adds one line to the `routes!` block.
+The edit to `src/lib.rs` adds one line to the `routes!` block.
 The next chapter shows what it added. For now, read the model.
 
 ## The generated model
@@ -50,7 +51,7 @@ pub struct Post {
     pub id: Uuid,
     #[rush(required)]
     pub title: String,
-    #[rush(required)]
+    #[rush(required, textarea)]
     pub body: String,
     pub published: bool,
 }
@@ -82,7 +83,7 @@ JSON API enforces, because they come from the same place.
 - `#[rush(required)] pub title: String` is a text column. It must be present and
   not empty. `string` and `text` both map to the Rust type `String`. The generator adds
   `required` to every non-boolean field by default.
-- `pub body: String` is the same (from `body:text`).
+- `body:text` adds `textarea` so the form gives the body a multi-line input.
 - `pub published: bool` is a checkbox. It has **no** `#[rush(required)]`. "Required"
   cannot mean "must be checked", so `required` on a bare `bool` is a compile error. A
   browser submits nothing for an unchecked box. For this reason `Field::checkbox` renders a hidden
@@ -106,7 +107,8 @@ The `field:type` syntax maps to Rust types:
 | `float`, `real`, `double` | `f64` |
 | `uuid` | `Uuid` (a required text input; for any column other than the key) |
 
-You can also attach validation rules inline, in `{…}`:
+You can also attach validation rules inline, in `{…}`. This is an alternative
+to the first command. Skip it if you already generated `Post`.
 
 ```sh
 rush gen resource Post 'title:string{required,min_length=3,max_length=140}' body:text published:bool --controller
@@ -128,4 +130,4 @@ prints what it would do.
 
 ---
 
-**[Controllers & routing →](https://github.com/onrush-rs/onrush/blob/main/crates/onrush-web/docs/controllers-routing.md)**
+**[Controllers & routing →](controllers-routing.md)**

@@ -2,7 +2,7 @@
 
 The model is the data. A **controller** is the code that handles web requests for the data.
 It shows a list, renders a form and saves a submission. `rush gen resource … --controller` wrote
-one. Read it, then wire it in.
+one and connected it to `/posts`.
 
 > **Derived pages need no controller.** Without `--controller`, `rush gen resource` writes only
 > the model and mounts the built-in pages (`resources "/posts" => derived Post;`). That is the
@@ -42,14 +42,18 @@ impl Controller for PostsController {
     }
 
     async fn create(conn: Conn) -> Result<Response> {
-        match conn.repo().create::<Post>(conn.input()).await {
+        let created = match conn.local_input::<Post>() {
+            Ok(input) => conn.repo().create::<Post>(&input).await,
+            Err(e) => Err(e),
+        };
+        match created {
             Ok(record) => Ok(conn
                 .flash(Flash::Success, "Post created!")
                 .redirect(&path!("/posts/{id}", record.id))),
             Err(Error::Validation(errors)) => {
                 // Re-render the form with the errors and the old input.
-                let form = conn.form_for::<Post>("/posts").errors(&errors);
-                Ok(conn.render_invalid("posts_form.html", context! { title => "New post", form => form }))
+                let form = conn.form_for::<Post>(&path!("/posts")).errors(&errors);
+                Ok(conn.render_invalid("posts_form.html", context! { title => "New Post", form => form }))
             }
             Err(other) => Err(other),
         }
@@ -72,7 +76,7 @@ all that onrush needs to map the actions to conventional URLs:
 | `create` | `POST /posts` | save a new post |
 | `show` | `GET /posts/{id}` | show one post |
 | `edit` | `GET /posts/{id}/edit` | show the "edit" form |
-| `update` | `PUT /posts/{id}` | save edits |
+| `update` | `PATCH /posts/{id}` or `PUT /posts/{id}` | save edits |
 | `destroy` | `DELETE /posts/{id}` | delete a post |
 
 Implement only the actions that you need. The other actions return a harmless `501` by default.
@@ -86,6 +90,9 @@ Everything comes from it:
   handles that you use most. They are one call shorter.
 - `conn.session()` is the session (a signed cookie). You use it for flash messages and CSRF.
 - `conn.input()` is the query string and the submitted form fields, in one map. `conn.params()` is an alias.
+- The generated `create` action uses `conn.local_input::<Post>()`. The
+  `update` action uses `conn.local_input_for(&record)`. Both read `datetime`
+  fields in the app’s time zone. This post has none.
 - `conn.id_for::<Post>()?` is the `{id}` from the URL, parsed as the key type of `Post`. Garbage gives a `404`.
   Use `conn.route_param::<Uuid>("post_id")?` for any other path segment. Garbage is a `404`.
 - `conn.files()` and `conn.file("cover")` are the uploaded files, when the form is multipart.
@@ -108,7 +115,7 @@ add it to the block by hand.
 **1. No import is needed.** The inserted line names the controller by its crate path,
 `crate::controllers::post_controller::PostsController`.
 
-The model needs no import and no registration line. The repo builder in `build_app` already
+The model needs no import and no registration line. The repo builder in `connect_repo` already
 calls `.register_all()`. It collects every `#[derive(Resource)]` model that is linked into
 the binary. The database learns about `Post` (and `sync_schema()` creates its
 table) and you remember nothing.
@@ -153,8 +160,8 @@ into the seven routes in the table above. It does more than a plain
 For more detail, see [Verified
 paths](https://github.com/onrush-rs/onrush/blob/main/crates/onrush-web/docs/controllers-routing.md#verified-paths).
 
-> **Forms and PUT/DELETE.** HTML forms can send only `GET` and `POST`. onrush bridges the
-> gap. The edit form submits a `POST` with a hidden `_method=PUT` field. The Delete button of the show
+> **Forms and PATCH/DELETE.** HTML forms can send only `GET` and `POST`. onrush bridges the
+> gap. The edit form submits a `POST` with a hidden `_method=PATCH` field. The Delete button of the show
 > page is a small form with `_method=DELETE` (plus the CSRF token).
 > The `resources` entry dispatches these submissions to `update` and `destroy`.
 > A standalone `put` route expects an HTTP PUT. If a form POST gets a 405, check
@@ -178,7 +185,7 @@ Open <http://localhost:4321/posts>. You have a full CRUD interface:
 - CSRF-protected submissions
 
 All of this comes from one model and one generated
-controller.
+controller. Stop the server with Ctrl+C before running it again.
 
 Where did that HTML come from? The next chapter explains.
 

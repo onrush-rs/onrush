@@ -18,7 +18,9 @@ Open [editor_review.rs](https://github.com/onrush-rs/onrush/blob/main/examples/b
 
 ## Generate the form
 
-In a project created with `rush new`, run
+Run these commands in the `blog` app from chapter 5. If you already generated
+`ReviewForm` in the Getting Started app, keep that app separate. This exercise
+adds an `issue` month.
 
 ```sh
 rush gen form ReviewForm headline:string due:date issue:month fee:decimal --locale pl-PL --dry-run
@@ -88,6 +90,7 @@ mod tests {
         let mut fields = Params([
             ("headline".into(), "  City guide  ".into()),
             ("due".into(), "29.02.2028".into()),
+            ("issue".into(), "2028-03".into()),
             ("fee".into(), "-1,00".into()),
         ].into());
         let Err(Error::Validation(errors)) = fields.parse_form::<ReviewForm>() else {
@@ -99,6 +102,7 @@ mod tests {
         let form = fields.parse_form::<ReviewForm>()?;
         assert_eq!(form.headline, "City guide");
         assert_eq!(form.due.key(), 20280229);
+        assert_eq!(form.issue.to_string(), "2028-03");
         assert_eq!(form.fee, Decimal::from(120));
         assert!(matches!(form.stage, Stage::InReview));
         fields.0.insert("stage".into(), "unknown".into());
@@ -146,7 +150,20 @@ The example loads `expense_locales` at startup. Compare the requests to `/` and
 `/?locale=pl`. The second test looks for **Dodaj wydatek**. Change that translation
 in `expense_locales/pl/main.ftl`, update the assertion and rerun the example.
 
-In your own generated app, run `rush gen i18n en pl`, add the button to a page
-and run `rush i18n extract`. Translate the commented entry in `locales/pl/main.ftl`
-and run `rush i18n check`. Use `rush i18n extract --scan` to find other plain labels.
+Back in your chapter 5 app, run `rush gen i18n en pl`. The generator moves
+the home page content into `templates/_home.html`. Add this button there
+to preview its label.
+
+```jinja
+<button>{{ t("expense-add", "Add expense") }}</button>
+```
+
+Run `rush i18n extract`. In `locales/pl/main.ftl`, replace the two commented
+lines for `expense-add` with `expense-add = Dodaj wydatek`. Run `rush i18n check`.
+Both languages should show `1/1` translated.
+
+Run `cargo run` and open <http://localhost:4321>. Click **pl** to see
+**Dodaj wydatek**. The other English text stays as it was. Stop the
+server with Ctrl+C and run `rush i18n extract --scan` to find those labels.
+
 See the [localization guide](../i18n.md) for named arguments and plurals.

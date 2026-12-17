@@ -17,7 +17,7 @@ A page is an HTML file with `{{ … }}` holes for your data. This is the generat
   <a class="btn" href="/posts/new">New Post</a>
 </div>
 <ul>
-{% for record in records.items %}  <li><a href='{{ path("/posts/{}", record.id) }}'>{{ record.title }}</a></li>
+{% for record in records.items %}  <li><a href='{{ path("/posts/{id}", record.id) }}'>{{ record.title }}</a></li>
 {% endfor %}</ul>
 {# …pagination links, from records.meta, follow in the generated file #}
 {% endblock %}
@@ -39,7 +39,7 @@ record. For this reason the `Page` goes straight into the template:
 # struct Post {
 #     #[key] #[auto] id: Uuid,
 #     #[rush(required)] title: String,
-#     #[rush(required)] body: String,
+#     #[rush(required, textarea)] body: String,
 #     published: bool,
 # }
 # async fn index(conn: Conn) -> Result<Response> {
@@ -80,7 +80,7 @@ the one place that says what the form contains.
 # struct Post {
 #     #[key] #[auto] id: Uuid,
 #     #[rush(required)] title: String,
-#     #[rush(required)] body: String,
+#     #[rush(required, textarea)] body: String,
 #     published: bool,
 # }
 # onrush::routes! { resources "/posts" => derived Post; }
@@ -138,12 +138,16 @@ shows it:
 # struct Post {
 #     #[key] #[auto] id: Uuid,
 #     #[rush(required)] title: String,
-#     #[rush(required)] body: String,
+#     #[rush(required, textarea)] body: String,
 #     published: bool,
 # }
 # onrush::routes! { resources "/posts" => derived Post; }
 # async fn create(conn: Conn) -> Result<Response> {
-match conn.repo().create::<Post>(conn.input()).await {
+let created = match conn.local_input::<Post>() {
+    Ok(input) => conn.repo().create::<Post>(&input).await,
+    Err(e) => Err(e),
+};
+match created {
     // The flash is the last thing set before the redirect (it is written to the
     // session when called, so nothing fallible may follow it).
     Ok(record) => Ok(conn

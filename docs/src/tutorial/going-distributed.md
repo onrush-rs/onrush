@@ -41,8 +41,11 @@ is deliberately in memory **for each process** (`Arc<Mutex<HashMap<Uuid, u64>>>`
 `examples/blog/src/lib.rs`). This is node-local state. A single broadcast
 cannot reach it across a load balancer.
 
-Open two terminals at the repo root. Both share the dev database (`rush.db` in the
-working directory), so they show the same posts.
+Stop the tutorial app. Open two terminals at the root of the
+[Onrush checkout](../getting-started.md#run-the-blog-example). The commands
+below run `examples/blog`, which already includes authentication and reactions.
+Both processes share `rush.db` in the working directory. Start the first
+server and wait for it to listen before starting the second.
 
 ```sh
 # Terminal 1 — node on port 4321 (the default)
@@ -52,10 +55,14 @@ cargo run -p blog
 PORT=4322 cargo run -p blog
 ```
 
-Create a post at <http://localhost:4321/posts>. Then open that same post in **two browser
-tabs**. Open one at `localhost:4321/posts/<id>` and one at `localhost:4322/posts/<id>` (the same id). Click **❤️
-React** on the `:4321` tab. Only that tab moves. The `:4322` tab never hears about it. The
-broadcast stayed inside process A. Stop both nodes (`Ctrl-C`).
+Register at <http://localhost:4321/register> and create a post at
+<http://localhost:4321/posts/new>. Copy the post URL into a second tab in
+the same browser profile. Change just the port from `4321` to `4322`.
+Use `localhost` for both tabs so they share the login cookie. A draft is
+visible only to its author.
+
+Click **❤️ React** on port `4321`. Only that counter moves. Leave both
+tabs open and stop both servers with Ctrl+C.
 
 ## Turn clustering on
 
@@ -109,7 +116,7 @@ Two nodes find each other when they share one secret (`ONRUSH_CLUSTER_SECRET`). 
 # Terminal 1
 ONRUSH_CLUSTER_ENABLED=1 \
 ONRUSH_CLUSTER_SECRET="a-long-shared-cluster-secret" \
-ONRUSH_CLUSTER_KEY_PATH=node1.key \
+ONRUSH_CLUSTER_KEY_PATH=target/node1.key \
 cargo run -p blog --features cluster
 ```
 
@@ -121,6 +128,9 @@ onrush is listening — visit http://localhost:4321
 ```
 
 Copy that `cluster node id`. The second node uses it to join.
+Each command stores a different key under `target/`, which Git ignores.
+The keys are disposable for this exercise. If you delete the first
+node’s key, copy its new ID the next time you run the example.
 
 ### Start the second node
 
@@ -135,7 +145,7 @@ In a second terminal, do these three things:
 ONRUSH_CLUSTER_ENABLED=1 \
 ONRUSH_CLUSTER_SECRET="a-long-shared-cluster-secret" \
 ONRUSH_CLUSTER_SEEDS=9f2c… \
-ONRUSH_CLUSTER_KEY_PATH=node2.key \
+ONRUSH_CLUSTER_KEY_PATH=target/node2.key \
 PORT=4322 \
 cargo run -p blog --features cluster
 ```
@@ -148,8 +158,8 @@ cargo run -p blog --features cluster
 
 ### React, and watch it cross
 
-Open the same post in two tabs again: `localhost:4321/posts/<id>` and
-`localhost:4322/posts/<id>`. Click **❤️ React** on either one. This time **both** counters
+Wait for both servers to start. Reload the post in both tabs and click
+**❤️ React** on either one. This time **both** counters
 tick up, live. Two separate processes serve the tabs. Node A broadcast the reaction. The cluster relayed it. Node B delivered it to its
 live view. You changed no line of the reactions code.
 
@@ -172,8 +182,10 @@ own subscribers, the open tab. The count updates with no page reload. Turn the f
   shows *events that cross the cluster*. It does not show a perfectly synchronized total. If you react quickly on
   both nodes, the displayed numbers can differ. For a true shared counter, store it in the
   database and broadcast a hint that it changed. Each node then reads it again and renders again.
-- **Production discovery** uses the relay and DNS of iroh instead of a seed that you copy by hand. Use a
-  long random value for the secret, and keep it out of source control.
+- **Discovery** uses iroh’s relay and DNS services, even when both example
+  processes run on your computer. The seed tells the second node which peer
+  to find. Keep the key files out of version control and use a random shared
+  secret outside this local exercise.
 
 The full reference is in
 [Clustering](../clustering.md). It covers configuration, the security model, delivery semantics, and how the

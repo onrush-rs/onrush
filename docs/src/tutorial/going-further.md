@@ -6,7 +6,7 @@ You built a working blog. The real goal is that you understand how the pieces co
 - A **controller** turns the seven actions into routes. You use
   `resources "/x" => C;` in the `onrush::routes! { ... }` block.
 - **`build_app` in `src/lib.rs`** is the one place where you wire resources and routes.
-- **Views** are `.html` templates that you render through `page_template(...)`. They use the
+- **Views** are `.html` templates that handlers render with `conn.render(...)`. They use the
   `Form`/`Field` builder and the validation re-render pattern.
 - **Relationships** are `#[belongs_to]` on the child and `#[has_many]` on the parent. Children render
   on the page of the parent through a foreign-key query.
@@ -14,6 +14,8 @@ You built a working blog. The real goal is that you understand how the pieces co
 This foundation supports the rest of the framework. These sections show where to go next.
 
 ## Try another domain
+
+Start in a directory outside your blog and the Onrush checkout.
 
 Create a lending desk with equipment that belongs to a user. Each loan belongs
 to one piece of equipment. Generate authentication first so the owner reference
@@ -35,9 +37,11 @@ rush doctor
 
 Check `src/lib.rs` for the derived equipment route. The signed-in owner
 comes from the session. No equipment controller or page templates are needed.
-Open the app and use the generated language switcher. Make a loan in one account
-and try to open it from another. Read `tests/loans_crud.rs` to see how to test the
-same rule. The [CI example](https://github.com/onrush-rs/onrush/blob/main/scripts/smoke-lending.py)
+Run `cargo run` and open <http://localhost:4321> to try the language switcher.
+Register at `/register` and create a record at `/equipment/new`. Click **New loan**,
+enter a borrower and save. Copy the loan URL. Register a second account in a
+private window and open that URL there. You should get a 404. See
+`tests/loans_crud.rs` for the test of the same rule. The [CI example](https://github.com/onrush-rs/onrush/blob/main/scripts/smoke-lending.py)
 also starts this app in production mode on loopback and checks a backup.
 
 ## Try two different datasets
@@ -143,8 +147,8 @@ Try the [editor review exercise](editor-review.md) to add a fee and a deadline t
   a post holds at most a set number, whoever writes them. →
   [Relationships](../relationships.md#parent-scoped-resources-rushparent)
 - **Authentication & ownership**: `rush gen auth` mounts the library auth router (register, login, logout, password reset and more) and its two-factor routes (TOTP, recovery codes, passkeys). Then
-  `#[rush(actor)] author_id` makes the author the owner of a post (public reads, owner-only
-  edits). The data layer enforces the rule. A rule that must bind a job too (`System`) is an
+  `#[rush(actor)] author_id` makes reads and edits owner-only by default. The blog’s
+  read policy also lets visitors see published posts. The data layer enforces the rule. A rule that must bind a job too (`System`) is an
   `#[invariant]`. →
   [Authentication](../authentication.md) · [Authorization & Actors](../authorization-actors.md)
 - **Background jobs & email**: use `onrush-jobs` for queued and scheduled work. Use `onrush-mailer`
@@ -176,9 +180,12 @@ to keep the source. Start with `press` and compare the ordinary article pages
 with `GET /drafts`. That route uses a single query for HTML, CSV and JSON.
 The `probes` app adds a private dashboard and an event after a successful write.
 
-Try the booking rule in a fresh app after `rush gen auth`.
+Try the booking rule in a fresh app outside the repository.
 
 ```sh
+rush new bookingdemo
+cd bookingdemo
+rush gen auth
 rush gen resource Reservation room:string 'slot:int{required,min=1,unique(scope=room)}' 'user:references{actor}'
 cargo test --test reservations_crud
 ```

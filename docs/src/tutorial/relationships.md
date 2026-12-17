@@ -4,7 +4,8 @@ A blog post has comments. This chapter adds a `Comment` resource. The important 
 **connects `Comment` to `Post`**. Then each post page shows the comments of the post. This is
 the pattern for any two related resources.
 
-Generate it. Tell the CLI that a comment *references* a post:
+Stop the server with Ctrl+C. From the `blog` app with the `PostsController`
+you generated in chapter 2, tell the CLI that a comment references a post.
 
 ```sh
 rush gen resource comment body:text post:references
@@ -26,7 +27,7 @@ pub struct Comment {
     #[key]
     #[auto]
     pub id: Uuid,
-    #[rush(required)]
+    #[rush(required, textarea)]
     pub body: String,
     #[index]
     #[rush(required)]
@@ -63,12 +64,12 @@ This is the **child** side. The child row holds the FK.
 
 ## Wire it in — and tell `Post` about its comments
 
-`src/lib.rs` needs no change for the model. The repo builder in `build_app` calls
+`src/lib.rs` needs no change for the model. The repo builder in `connect_repo` calls
 `.register_all()`. `Comment` registers itself when its module compiles in.
 `rush gen resource` already added `pub mod comment;` to `src/resources/mod.rs`. The
-`comments` table appears on the next boot. The generator also mounted
-`CommentsController` at the `// rush:routes` anchor. The one edit to `lib.rs` that you make by hand
-comes later, for the nested route.
+`comments` table appears on the next boot. The generator also mounted the built-in comment
+pages at `/comments`. There is no `comment_controller.rs`. You’ll add the
+nested route to `src/lib.rs` after writing the handler below.
 
 Go now to the **other side of the relationship** on `Post`. Open
 `src/resources/post.rs` and add a `comments` field (and the import):
@@ -110,8 +111,7 @@ Why declare both sides? `#[has_many]` gives you two things that the child side a
 > column or a `#[unique]` index to `Post`). In that case, delete the `*.db` file (disposable data) or generate a migration:
 > run `rush db diff <name>` and then `rush db migrate`. See [Migrations](../migrations.md).
 
-`rush gen resource` mounted the generated `CommentsController` at `/comments`. This is standalone
-comment management, which `tests/comments_crud.rs` drives. A blog does not need a
+The generated `tests/comments_crud.rs` exercises the standalone `/comments` pages. A blog does not need a
 top-level `/comments` page. Comments live *under* a post. This is the more common shape,
 and it is the shape to learn. The rest of this chapter works with or without the standalone
 pages. To remove them, delete the `resources "/comments" => …;` line from `routes!` and
@@ -119,9 +119,11 @@ delete `tests/comments_crud.rs`. Do both together. The tests fail when the route
 
 ## Show comments on the post page
 
-Edit `PostsController::show` (in `post_controller.rs`). It must load the comments of this post and
-render them with a form to add one. The query uses the FK handle: "comments whose
-`post_id` equals the id of this post":
+Open `src/controllers/post_controller.rs`. Add `use crate::resources::comment::Comment;`
+beside the `Post` import. The import in `post.rs` only applies to that module.
+
+Replace `PostsController::show` with this method. It loads comments whose
+`post_id` matches the post and keeps the generated delete form.
 
 ```rust
 # use onrush::prelude::*;
@@ -149,7 +151,7 @@ render them with a form to add one. The query uses the FK handle: "comments whos
 # }
 # pub async fn create_comment(_conn: Conn) -> Result<Response> { unimplemented!() }
 async fn show(conn: Conn) -> Result<Response> {
-    let post = conn.repo().fetch_or_404::<Post>(conn.id_for::<Post>()?).await?;
+    let post: Post = conn.record().await?;
 
     // This post's comments, oldest first — a query filtered by the foreign key.
     let comments = conn.repo()
@@ -159,19 +161,23 @@ async fn show(conn: Conn) -> Result<Response> {
         .all()
         .await?;
 
-    // Post a new comment to a nested route (below). `form_for` derives the form from the
-    // `Comment` model: only `body` is in it — the post id is a foreign key, which a derived
-    // form leaves out, because it comes from the URL and is set server-side. The CSRF token
-    // is already in the form, and the template prints it with plain `{{ comment_form }}`.
+    // The form contains the body and CSRF token. The URL supplies the post ID.
     let comment_form = conn
         .form_for::<Comment>(&path!("/posts/{id}/comments", post.id))
         .submit("Comment");
+
+    let delete_form = conn
+        .form(&path!("/posts/{id}", post.id))
+        .method("delete")
+        .submit("Delete");
 
     // Shape each comment for the template.
     let comment_items: Vec<minijinja::Value> =
         comments.iter().map(|c| context! { body => c.body }).collect();
 
     Ok(conn.render("posts_show.html", context! {
+        post_id => post.id,
+        delete_form => delete_form,
         title => post.title,
         body => post.body,
         comments => comment_items,
@@ -192,7 +198,11 @@ a `SafeHtml`, so you do not use `| safe`:
 <h1>{{ title }}</h1>
 <div>{{ body }}</div>
 
-<h2>{{ comment_count }} comments</h2>
+<a class="btn" href='{{ path("/posts/{id}/edit", post_id) }}'>Edit</a>
+<a href="/posts">← Back</a>
+{{ delete_form }}
+
+<h2>{{ comment_count }} {% if comment_count == 1 %}comment{% else %}comments{% endif %}</h2>
 {% for comment in comments %}<div class="card"><p>{{ comment.body }}</p></div>{% endfor %}
 
 {{ comment_form }}
@@ -202,7 +212,8 @@ a `SafeHtml`, so you do not use `| safe`:
 ## Create comments on a nested route
 
 The form posts to `/posts/{id}/comments`. This is not one of the seven `Post` actions.
-Write a small standalone handler and add one route. In `post_controller.rs`:
+In `src/controllers/post_controller.rs`, put this function **after** the closing
+brace of `impl Controller for PostsController`.
 
 ```rust
 # use onrush::prelude::*;
@@ -231,22 +242,18 @@ Write a small standalone handler and add one route. In `post_controller.rs`:
 // A free function (not a trait method) for POST /posts/{id}/comments.
 // A standalone handler takes the same `Conn` an action does.
 pub async fn create_comment(conn: Conn) -> Result<Response> {
-    let post = conn.repo().fetch_or_404::<Post>(conn.id_for::<Post>()?).await?;   // 404 if the post is gone
+    let post: Post = conn.record().await?;
     // Take `body` from the form, but set the foreign key ourselves from the URL — a
     // client can't reassign a comment to another post by editing a hidden field.
-    let changeset = Comment::changeset(conn.params()).put(Comment::POST_ID, post.id);
+    let changeset = Comment::changeset(conn.input()).put(Comment::POST_ID, post.id);
     conn.repo().create_with::<Comment>(changeset).await?;
     Ok(conn.redirect_flash(&path!("/posts/{id}", post.id), Flash::Success, "Comment added!"))
 }
 # fn main() {}
 ```
 
-Then declare that one route in the `onrush::routes! { ... }` block at the top of
-`src/lib.rs`. Put it just above the `// rush:routes` anchor where the generators insert. This
-also makes `path!("/posts/{id}", post.id)` above compile-check against a real declared
-route. Without it, the path is a plain string that nobody verifies. `rush gen resource` writes the
-`resources` lines with fully qualified `crate::controllers::…` paths. You do not add a
-`use`. Do the same in yours:
+In `src/lib.rs`, insert just the `post` line above `// rush:routes`. Keep
+the other routes. The block should now look like this if you kept `/comments`.
 
 ```rust
 # use onrush::prelude::*;
@@ -258,44 +265,48 @@ route. Without it, the path is a plain string that nobody verifies. `rush gen re
 #         impl Controller for PostsController { fn base_path() -> &'static str { "/posts" } }
 #         pub async fn create_comment(_conn: Conn) -> Result<Response> { unimplemented!() }
 #     }
-#     pub mod comment_controller {
+# }
+# mod resources {
+#     pub mod comment {
 #         use onrush::prelude::*;
-#         pub struct CommentsController;
-#         impl Controller for CommentsController { fn base_path() -> &'static str { "/comments" } }
+#         #[onrush::resource]
+#         pub struct Comment { #[key] #[auto] pub id: Uuid, #[rush(required)] pub body: String }
 #     }
 # }
 onrush::routes! {
     get "/" => home;
     resources "/posts" => crate::controllers::post_controller::PostsController;
-    resources "/comments" => crate::controllers::comment_controller::CommentsController;
-    post "/posts/{id}/comments" => crate::controllers::post_controller::create_comment;   // the nested route, by hand
+    resources "/comments" => derived crate::resources::comment::Comment;
+    post "/posts/{id}/comments" => crate::controllers::post_controller::create_comment;
     // rush:routes
 }
 # fn main() {}
 ```
 
-Run `cargo run` and open a post. You can comment on it. You related two resources and
-rendered a parent with its children.
+Run `cargo test` and `cargo run`. Open <http://localhost:4321/posts>, create a
+post and submit a comment. You should see **1 comment** and the text you
+entered. Edit the post and check that its comment is still there.
 
 > **The same shape, with no handler.** To write the nested route by hand is the best way to see what
 > it does. But onrush can serve it for you. Mark the foreign key `#[rush(parent)]`. Declare the
 > child inside the block of its parent: `resources "/posts" => derived Post { resources "/comments" =>
 > derived Comment; }`. onrush then serves `/posts/{post_id}/comments[/new|/{id}[/edit]]` as derived
-> pages. The data layer enforces the parent check. (`rush gen resource Comment body:text
-> post:references --nested` writes it.) The same attribute nests the JSON and MCP mounts. See
+> pages. The data layer enforces the parent check. In a separate app with a derived
+> `Post`, `rush gen resource Comment body:text post:references --nested` writes it. The same attribute nests the JSON and MCP mounts. See
 > [Parent-scoped resources](../relationships.md#parent-scoped-resources-rushparent).
 
 > **Counting children efficiently.** On the post *index*, you can show "3 comments" for each post
 > if you query inside a loop. This is the classic N+1 problem. Instead, eager-load with the
 > handle that you got from `#[has_many]`:
 > `conn.repo().query::<Post>().preload(Post::COMMENTS)` loads the comments of every post in
-> one query. Then `post.comments.get().len()` costs nothing. See
+> one batch for all posts. Then `post.comments.get().len()` costs nothing. See
 > [Relationships](../relationships.md).
 
 ## Share tags between posts
 
-Try this short exercise in a fresh app. It uses derived edit pages so you can
-see the picker without changing the controller in the previous chapters.
+The remaining sections are independent examples. Stop any running server.
+Start each `rush new` command from the directory above your apps so that
+`librarydemo`, `billingdesk`, `expenses` and `billing` sit beside `blog`.
 
 ```sh
 rush new librarydemo
@@ -313,13 +324,13 @@ The preview shows the new join and both endpoint edits. Compare
 the other. Only the post has `editable`.
 
 1. At `/tags`, create **Cities** and **Travel**.
-2. At `/posts`, create a post. Open its edit page, select both tags and save the tag selection.
-3. Edit the title and save it. Reopen the post to see that both tags are still selected.
-4. Remove **Cities** from the selection. Visit `/tags` to see that it is still available for another post.
-
-5. Open the post in two tabs. Save a different tag selection in the first
-   tab, then submit the old selection in the second. Expect a conflict.
-   Reload the second tab to see what the first tab saved.
+2. At `/posts`, create a post. Open **Edit**, select both tags and click **Save Tags**.
+3. Change the title and click **Save**. Reopen **Edit** to see that both tags are still selected.
+4. Deselect **Cities** and click **Save Tags**. Check `/tags` to see that **Cities** is still available.
+5. Open the same post’s **Edit** page in two tabs. Change the selection and
+   click **Save Tags** in the first tab. Click **Save Tags** in the second.
+   Expect a conflict. Return to `/posts` and open the post’s **Edit** page
+   again to see what the first tab saved.
 
 See [Many-to-many](../relationships.md#many-to-many) to filter by a tag and store a note on a link.
 
@@ -363,7 +374,7 @@ cargo test --test invoice_editor
 cargo run
 ```
 
-Sign in and open `/invoices/new`. Enter a title, choose Travel, then Train.
+Register at `/register`, then open `/invoices/new`. Enter a title, choose Travel, then Train.
 Enter quantity **2** and unit price **4.25**. The subtotal is **8.50**.
 The example adds **0.85** in tax for a total of **9.35**. The sample
 uses 10% and rounds half up once on the subtotal. Replace that rule in
@@ -404,9 +415,11 @@ cargo test --test invoice_editor
 cargo run
 ```
 
-Sign in and open `/editors/invoices/new`. Try a quantity of zero and click
-**Check**. The rule comes from `Line`. The editor adds no sample fields
-and leaves both resource files untouched. Its generated test checks sign-in.
+Register at `/register`, then open `/editors/invoices/new`. Enter a title and
+a quantity of zero. Click **Check** to see the minimum quantity error from
+`Line`. Change the quantity to one and click **Save**. The browser opens
+the saved invoice for editing. The editor leaves both resource files
+untouched. Its generated test checks sign-in.
 Add a test with values from your own app for a complete save.
 
 For conflict review add `#[rush(lock_version)] pub revision: i64,` to

@@ -45,7 +45,7 @@ cargo run
 
 Then open <http://localhost:4321>. A welcome page with a working live counter shows.
 
-The scaffold also includes request tests. They pass without changes:
+Stop the server with Ctrl+C. Run the scaffold’s request tests in the same directory.
 
 ```sh
 cargo test
@@ -69,7 +69,7 @@ my_blog/
 │   └── controllers/
 │       └── mod.rs        # `rush gen resource --controller` registers controllers here
 ├── templates/
-│   ├── home.html         # HTML pages (minijinja), rendered with page_template
+│   ├── home.html         # welcome page rendered by `conn.render`
 │   └── errors/           # customize error pages here (404.html, default.html)
 ├── static/
 │   └── vendor/htmx.min.js  # vendored htmx (checked by rush-assets.json)
@@ -165,7 +165,7 @@ Then run `cargo run` and open <http://localhost:4321/posts>. These [derived page
 - a delete button on the show page
 - flash messages
 
-`cargo test` now covers the new resource too. The generated `tests/posts_crud.rs` drives create → show → update → delete through the real router in memory. See the [Testing](testing.md) chapter.
+Stop the server with Ctrl+C. `cargo test` now covers the new resource too. The generated `tests/posts_crud.rs` drives create → show → update → delete through the real router in memory. See the [Testing](testing.md) chapter.
 
 ## Generate a custom form
 
@@ -218,7 +218,16 @@ See [The CLI](cli.md#rush-dev) for more detail. It also explains why `rush dev` 
 
 ## Run the blog example
 
-The repository includes a complete blog in `examples/blog/`:
+The full blog lives in `examples/blog` in the
+[Onrush repository](https://github.com/onrush-rs/onrush). If you only
+installed the CLI, open a terminal outside `my_blog` and get a copy.
+
+```sh
+git clone https://github.com/onrush-rs/onrush.git
+cd onrush
+```
+
+Run the example from the root of that checkout.
 
 ```sh
 cargo run -p blog

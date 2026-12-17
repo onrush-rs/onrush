@@ -1,6 +1,8 @@
 # 1. Project structure
 
-Make an app and look at the files.
+Start in a directory outside the Onrush checkout and any earlier app.
+This tutorial uses its own `blog` project. The `my_blog` app from Getting
+Started uses built-in pages, while chapter 2 generates a controller you can edit.
 
 ```sh
 rush new blog
@@ -8,9 +10,9 @@ cd blog
 cargo run
 ```
 
-The first `cargo run` compiles the framework, so it takes a minute. When it is done, open
+The first `cargo run` can take several minutes while it compiles the framework. When it is done, open
 <http://localhost:4321>. A welcome page with a working live counter shows. This is a
-complete onrush app already. Now learn its pieces.
+complete onrush app already. Stop the server with Ctrl+C and stay in `blog`.
 
 ## The files
 
@@ -28,7 +30,7 @@ blog/
 │   ├── seed.rs           # `rush seed` — insert dev data
 │   └── console.rs        # `rush console` — explore the app
 ├── templates/
-│   └── home.html         # HTML pages (minijinja), rendered with page_template
+│   └── home.html         # welcome page rendered by `conn.render`
 ├── tests/
 │   └── web.rs            # tests that drive the real app in memory
 ├── AGENTS.md             # notes for AI coding agents
@@ -39,20 +41,20 @@ Two ideas explain almost all of these files.
 
 ### Idea 1: one import
 
-Every file that you write starts with this line:
+Start each controller and resource file with this import.
 
 ```rust
 use onrush::prelude::*;
 ```
 
-This one line brings in everything that you need:
+The prelude includes the framework types and helpers used here.
 
 - `Repo`, `Router` and `Session`
 - the render helpers (`page_template`, `page`) and the `context!` macro
 - the `Resource` and `Controller` traits
 - the form helpers
 
-You do not search for imports.
+Import your own models in each module that uses them. You’ll do this for `Comment` in chapter 5.
 
 ### Idea 2: `lib.rs` is where things get wired; `main.rs` just runs it
 
@@ -65,21 +67,27 @@ start the server.
 # // no_run: `serve` binds a real port.
 # mod blog {
 #     use onrush::prelude::*;
+#     pub fn app_config() -> onrush::Result<Config> { unimplemented!() }
 #     pub async fn build_app(config: Config) -> onrush::Result<(Onrush, PolicyRouter)> { unimplemented!() }
 # }
 use onrush::prelude::*;
 
 #[tokio::main]
 async fn main() -> onrush::Result<()> {
-    let config = Config::from_env()?;
+    onrush::exit_on_refusal(run().await)
+}
+
+async fn run() -> onrush::Result<()> {
+    let config = blog::app_config()?;
     let (app, router) = blog::build_app(config).await?;   // ← the wiring hub
     app.serve(router).await
 }
 ```
 
-The real file has a few more lines. They let `cargo run -- db …`, `routes` and `schema`
-work without a server. They also print a boot refusal (for example a missing `SECRET_KEY_BASE`
-in production) as one `error: <advice>` line. They are harmless. You do not edit them.
+`app_config()` reads the environment and applies the app’s defaults.
+`exit_on_refusal` prints a short explanation if the app can’t start.
+The full file also handles CLI commands such as `cargo run -- routes`
+without starting a server.
 
 **`src/lib.rs`** holds `build_app`. This function *assembles* the application. You come back to this
 file each time that you add something. The scaffold gives you this code (trimmed to the important parts):
@@ -94,6 +102,7 @@ use onrush::prelude::*;
 // *after* this invocation, not one declared before it — see Chapter 3).
 onrush::routes! {
     get "/" => home;
+    // rush:routes
 }
 
 // These two lines make the resources/ and controllers/ folders part of your app.
@@ -102,27 +111,25 @@ pub mod resources;
 
 /// Build the application: connect the database, register resources, assemble the router.
 pub async fn build_app(config: Config) -> onrush::Result<(Onrush, PolicyRouter)> {
+    let config = configure(config)?;
     config.validate()?;
     config.require_persistent_database()?;
-    let repo = Repo::builder()
-        // Every `#[derive(Resource)]` model linked into this binary registers itself,
-        // so a new resource needs no edit here.
-        .register_all()
-        .connect(&config.database_url)
-        .await?;
-    prepare_schema(&repo).await?;         // create the tables (or apply migrations)
+    let repo = connect_configured_repo(&config).await?;
+    prepare_schema(&repo).await?;
 
-    // `Onrush` collects every boot-time choice; `startup()` applies them in one fixed
-    // order and preflights the schema and every template under `templates/`.
-    let app = Onrush::new(config, repo).templates("templates");
+    // The home page and the WebSocket share the same live counter registry.
+    let live = LiveRegistry::new().register::<Counter>("counter");
+    let live = std::sync::Arc::new(live);
+    let app = Onrush::new(config, repo)
+        .manage(live.clone())
+        .templates("templates");
     let app = app.startup().await?;
     let state = app.state().clone();
 
     // `routes()`, generated by the `routes!` block above, builds the router from
     // everything declared there — mount each new resource in that block (`rush gen resource`
     // adds the line at `// rush:routes`), not here.
-    let browser = routes()
-        .merge(onrush::live::server::routes(/* … */));
+    let browser = routes().merge(onrush::live::server::routes(live));
     // `PolicyRouter::browser` applies the browser pipeline (signed session, flash,
     // CSRF) to the whole group. `app.serve(router)` finishes it with the app-wide
     // middleware; tests do the same with `app.final_router(router)`.
@@ -136,9 +143,9 @@ The real file also mounts `/static`, the health and metrics routes, and the dev-
 introspection endpoints. It also has `// rush:…` anchor comments. The generators insert
 wiring at these comments. Leave them in place. `build_app` does exactly three things:
 
-1. **Connect and register.** `Repo` is your handle to the database. `.register_all()`
-   collects every model that you declare with `#[derive(Resource)]` and that is linked into the
-   binary. When you add a resource, you do not edit this code.
+1. **Connect and register.** `connect_configured_repo` calls `connect_repo`
+   and sets the app’s clock and time zone. Look for `.register_all()` in
+   `connect_repo`. It collects every resource linked into the app.
 2. **`prepare_schema()`.** This small function of your app calls `sync_schema()`. In development, onrush creates the database tables from
    your model definitions. You do not need a separate migration step while you iterate.
    It is **create-only**. It adds *missing* tables. A new resource works
@@ -156,10 +163,8 @@ wiring at these comments. Leave them in place. `build_app` does exactly three th
    once. The `browser_pipeline` layer wraps every browser route with signed-cookie
    sessions, flash messages and CSRF protection. You get these without extra work.
 
-Look at the `onrush::routes! { ... }` block at the top of the file. You edit this block
-in Chapter 3. Models register themselves, so the repo builder in
-`build_app` stays as scaffolded. When you run `rush gen resource`, the CLI inserts the
-line of the resource inside that block, above the `// rush:routes` anchor comment.
+In chapter 2, `rush gen resource` inserts a line above `// rush:routes`.
+Chapter 3 explains how that line connects the controller to its URLs.
 
 ### Why the lib/main split?
 
