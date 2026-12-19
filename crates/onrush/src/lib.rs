@@ -59,7 +59,7 @@
 //! names rather than a git line per extension:
 //!
 //! ```toml
-//! onrush = { version = "=0.63.1", features = ["auth", "mailer"] }
+//! onrush = { version = "=0.64.0", features = ["auth", "mailer"] }
 //! ```
 //!
 //! The standard extensions are
@@ -89,7 +89,7 @@
 //! name `onrush-mailer/smtp` itself. Naming one of those turns the extension on
 //! too, so `features = ["mailer-smtp"]` is enough on its own.
 
-#![doc(html_root_url = "https://docs.rs/onrush/0.63.1")]
+#![doc(html_root_url = "https://docs.rs/onrush/0.64.0")]
 
 /// `serde_json`, re-exported so an app that depends only on `onrush` can still
 /// build the JSON values the framework hands it — a live view's event payload is

@@ -30,7 +30,7 @@ the feature name to the dependency that you already have. Keep the existing vers
 
 ```toml
 # Cargo.toml
-onrush = { version = "=0.63.1", features = ["mcp"] }
+onrush = { version = "=0.64.0", features = ["mcp"] }
 ```
 
 ## A server in a few lines
@@ -771,7 +771,7 @@ inside a distributed trace can carry it straight into a tool, resource or prompt
 with the same opt-in `otel` feature that the rest of onrush uses:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["mcp", "otel"] }
+onrush = { version = "=0.64.0", features = ["mcp", "otel"] }
 ```
 
 With the feature on, every dispatched request runs inside a span. This includes the long-lived

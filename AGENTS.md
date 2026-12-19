@@ -71,7 +71,7 @@ pub async fn build_app(config: Config) -> Result<(Onrush, PolicyRouter)> {
 // main: `let (app, router) = build_app(Config::from_env()?).await?; app.serve(router).await`
 ```
 
-Use one framework dependency, `onrush = { version = "=0.63.1" }`. The crates.io CLI pins `onrush` and `onrush-test` to its version. A CLI built from Git pins both to its commit.
+Use one framework dependency, `onrush = { version = "=0.64.0" }`. The crates.io CLI pins `onrush` and `onrush-test` to its version. A CLI built from Git pins both to its commit.
 Every extension (`auth`, `mailer`, `jobs`, `json`, `mcp`, `admin`, `i18n`, `introspect`, plus experimental `storage-cloud`, `cluster`, `webmcp`) is a *feature* of it, re-exported as `onrush::<name>`. Sub-features forward as `<extension>-<flag>` (`mailer-smtp`, `auth-passkeys`, …). Keep the `onrush-test` dev-dependency on the same release. `toasty::Model` resolves through the prelude, so the app needs no direct `toasty` dependency. The template engine needs no declaration.
 
 **Escape hatch: a hand-written `Controller`.** Use `rush gen resource --controller`. `rush gen resource` also writes one on its own for attachments, an owner plus a second reference and `--id i64`. A controller has seven actions. Each action defaults to `501`:

@@ -31,14 +31,14 @@ third-party dependency, so there is no feature to enable.
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1" }
+onrush = { version = "=0.64.0" }
 ```
 
 If you do not use the umbrella crate, you can depend on `onrush-channels` directly:
 
 ```toml
 [dependencies]
-onrush-channels = { version = "=0.63.1" }
+onrush-channels = { version = "=0.64.0" }
 ```
 
 ## Mount the endpoint

@@ -101,7 +101,7 @@ Enable the `introspect-jobs` cargo feature. It is off by default, so `onrush-int
 does not pull in the jobs crate for apps without background work:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["introspect", "introspect-jobs"] }
+onrush = { version = "=0.64.0", features = ["introspect", "introspect-jobs"] }
 ```
 
 One call returns these items:
@@ -300,7 +300,7 @@ The baseline has few dependencies (Prometheus scrape and `tracing` logs). For OT
 and W3C distributed-trace propagation, enable the `otel` feature on the umbrella crate:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["otel"] }
+onrush = { version = "=0.64.0", features = ["otel"] }
 ```
 
 Then set `OTEL_EXPORTER_OTLP_ENDPOINT` (and optionally `OTEL_SERVICE_NAME`). `tracing` spans

@@ -19,7 +19,7 @@ Enable the feature on your existing `onrush` dependency. Keep the version that `
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["jobs"] }
+onrush = { version = "=0.64.0", features = ["jobs"] }
 # Job payloads are serde types, so the app needs serde directly:
 serde = { version = "1", features = ["derive"] }
 ```
@@ -27,7 +27,7 @@ serde = { version = "1", features = ["derive"] }
 To build for Postgres, enable the feature. It forwards to `onrush-orm/postgres`:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["jobs", "postgres"] }
+onrush = { version = "=0.64.0", features = ["jobs", "postgres"] }
 ```
 
 ## Defining a job

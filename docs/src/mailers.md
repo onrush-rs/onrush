@@ -11,7 +11,7 @@ Enable the feature on your existing `onrush` dependency. Keep the version that `
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["mailer"] }
+onrush = { version = "=0.64.0", features = ["mailer"] }
 ```
 
 ## The three pieces
@@ -303,7 +303,7 @@ first-party `SmtpAdapter`. It is a [`lettre`](https://docs.rs/lettre) transport 
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["mailer", "mailer-smtp"] }
+onrush = { version = "=0.64.0", features = ["mailer", "mailer-smtp"] }
 ```
 
 ```rust
@@ -344,7 +344,7 @@ over the HTTPS API of [Resend](https://resend.com) instead:
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["mailer", "mailer-resend"] }
+onrush = { version = "=0.64.0", features = ["mailer", "mailer-resend"] }
 ```
 
 ```rust
@@ -373,7 +373,7 @@ This is a second first-party HTTP adapter. The motivation is the same as for Res
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["mailer", "mailer-postmark"] }
+onrush = { version = "=0.64.0", features = ["mailer", "mailer-postmark"] }
 ```
 
 ```rust
@@ -413,7 +413,7 @@ provider is different:
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["mailer", "mailer-sendgrid"] }
+onrush = { version = "=0.64.0", features = ["mailer", "mailer-sendgrid"] }
 ```
 
 ```rust
@@ -458,7 +458,7 @@ This avoids the `aws-smithy-*` dependency family of the official `aws-sigv4` cra
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["mailer", "mailer-ses"] }
+onrush = { version = "=0.64.0", features = ["mailer", "mailer-ses"] }
 ```
 
 ```rust

@@ -3,7 +3,14 @@
 Unreleased entries are written as fragments in `changelog.d/` (see its
 README) and folded in here at release time.
 
-## 0.64.0 (unreleased)
+## 0.65.0 (unreleased)
+
+## 0.64.0 — 2026-12-19
+
+### Added
+
+- `rush gen resource` accepts `'status:string{index}'` and repeatable `--index venue_id,day`. It checks column names and avoids duplicate indexes on reference keys.
+- `Repo::index_advice` reports slow equality lookups and overlapping indexes. The development agent and MCP expose `index_advice` and `explain_query` for SQLite and PostgreSQL.
 
 ## 0.63.1 — 2026-12-16
 

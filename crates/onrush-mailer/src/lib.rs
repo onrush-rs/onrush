@@ -112,7 +112,7 @@
 //! over rustls):
 //!
 //! ```toml
-//! onrush = { version = "=0.63.1", features = ["mailer-smtp"] }
+//! onrush = { version = "=0.64.0", features = ["mailer-smtp"] }
 //! ```
 //!
 //! ```no_run
@@ -156,7 +156,7 @@
 )]
 //!
 //! ```toml
-//! onrush = { version = "=0.63.1", features = ["mailer-resend"] }
+//! onrush = { version = "=0.64.0", features = ["mailer-resend"] }
 //! ```
 //!
 //! ```no_run
@@ -181,7 +181,7 @@
 //! provider:
 //!
 //! ```toml
-//! onrush = { version = "=0.63.1", features = ["mailer-postmark"] }
+//! onrush = { version = "=0.64.0", features = ["mailer-postmark"] }
 //! ```
 //!
 //! ```no_run
