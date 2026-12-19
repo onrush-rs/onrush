@@ -42,7 +42,7 @@ if in_dev {
 It uses the `dev-agent` feature, which implies `introspect`:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["introspect", "dev-agent"] }
+onrush = { version = "=0.64.0", features = ["introspect", "dev-agent"] }
 ```
 
 **2. Install Claude Code and sign in.** This is the whole second step. You do not export an API key:
@@ -90,7 +90,7 @@ next person who shows it again.
 ## What it can do
 
 **Introspect the running app.** The agent uses the same tools that the MCP endpoint serves: `list_resources`,
-`describe_resource`, `list_routes`, `list_tables`, read-only `execute_sql`, `get_logs`,
+`describe_resource`, `list_routes`, `list_tables`, `index_advice`, `explain_query`, read-only `execute_sql`, `get_logs`,
 `get_metrics`, `app_info`, and `jobs_stats` with the `jobs` feature. These are not copies. They are
 the same handlers. They reach the CLI over an MCP server that the app mounts for the
 duration of the turn. They work if you also mounted `IntrospectServer`, and they work if you did not.

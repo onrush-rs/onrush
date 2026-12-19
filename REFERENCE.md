@@ -8,11 +8,11 @@ Keep the framework and its test helpers on the same release.
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1" }
+onrush = { version = "=0.64.0" }
 tokio = { version = "1", features = ["full"] }
 
 [dev-dependencies]
-onrush-test = { version = "=0.63.1" }
+onrush-test = { version = "=0.64.0" }
 ```
 
 ```rust
@@ -123,7 +123,8 @@ Run `just try-apps` from this checkout to test a draft queue, a monitoring
 dashboard and room bookings on SQLite. The [examples](examples/starter-apps)
 show the code each app adds and how to keep a copy. For a database rule like
 one booking per room and slot, `room:string 'slot:int{required,unique(scope=room)}'`
-generates `#[unique(room, slot)]`.
+generates `#[unique(room, slot)]`. For ordinary lookups use `'status:string{index}'`
+or `--index room,slot`. See [Choosing indexes](docs/src/indexes.md).
 
 ## Internal models and custom forms
 
@@ -566,7 +567,7 @@ See [the docs](docs/src/introspection-observability.md#connect-from-an-mcp-clien
 The baseline is dependency-light (Prometheus scrape and `tracing` logs). For **OpenTelemetry** (OTLP span export and W3C distributed-trace propagation), turn on the opt-in `otel` feature:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["otel"] }
+onrush = { version = "=0.64.0", features = ["otel"] }
 ```
 
 Then set `OTEL_EXPORTER_OTLP_ENDPOINT` (and optionally `OTEL_SERVICE_NAME`). `tracing` spans then export over OTLP. The request middleware joins any inbound `traceparent` trace. With the feature off (the default), onrush compiles none of the OpenTelemetry crates.
@@ -655,7 +656,7 @@ mailer.deliver(
 For production, enable the **`smtp` feature**. It gives the first-party `SmtpAdapter`, a `lettre` transport over rustls with no OpenSSL:
 
 ```rust
-// onrush-mailer = { version = "=0.63.1", features = ["smtp"] }
+// onrush-mailer = { version = "=0.64.0", features = ["smtp"] }
 let smtp = SmtpAdapter::builder("smtp.example.com")
     .starttls()
     .credentials("apikey", "s3cret")

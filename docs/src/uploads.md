@@ -493,7 +493,7 @@ It is off unless you name it. An app that does not enable the feature never pull
 `object_store` or a cloud SDK:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["storage-cloud"] }
+onrush = { version = "=0.64.0", features = ["storage-cloud"] }
 ```
 
 ```rust

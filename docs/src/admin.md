@@ -13,7 +13,7 @@ Enable the feature on your existing `onrush` dependency. Keep the version that `
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["admin"] }
+onrush = { version = "=0.64.0", features = ["admin"] }
 ```
 
 ## Mount an admin

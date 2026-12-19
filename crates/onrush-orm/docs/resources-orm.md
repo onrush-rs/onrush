@@ -853,6 +853,7 @@ assert_eq!(<Draft as Resource>::resource_schema().field_description("body"), Non
 |---|---|
 | `#[key]` | Marks the primary key. It is not in the writable set |
 | `#[auto]` | Auto-increment column |
+| `#[index]` or `#[index(a, b)]` | Index a field or an ordered group of fields for lookups. See [Choosing indexes](https://github.com/onrush-rs/onrush/blob/main/docs/src/indexes.md) |
 | `#[unique]` | Becomes an `IdentitySpec`. Enables `repo.find_by(T::FIELD, value)` |
 | `#[belongs_to(key = fk)]` | Becomes a `RelationshipSpec` with `kind: BelongsTo` (the FK is recorded). It is not part of scalar writes. It gets a typed `RelationRef` const (`Comment::POST`) for `.preload(...)` |
 | `#[has_many]` | Becomes a `RelationshipSpec` with `kind: HasMany`. It is not part of scalar writes. It gets a `RelationRef` const (`Post::COMMENTS`). It also gives the **destroy** of the parent its defined (cascade or nullify) semantics |

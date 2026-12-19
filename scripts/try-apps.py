@@ -14,11 +14,11 @@ EXAMPLES = ROOT / "examples/starter-apps"
 TARGET = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")).resolve()
 APPS = {
     "press": (
-        "Article title:string{required} body:text{required} published:bool",
+        "Article title:string{required} body:text{required} published:bool --index user_id,published",
         ['get "/drafts" => workflow::drafts;'],
     ),
     "probes": (
-        "Reading host:string{required} latency:int{required,min=0} healthy:bool "
+        "Reading host:string{required,index} latency:int{required,min=0} healthy:bool "
         "sample:string{required,unique(scope=user_id)}",
         ['post "/probe" => workflow::record;', 'get "/status" => workflow::status;'],
     ),

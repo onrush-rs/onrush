@@ -60,7 +60,7 @@ docs:
 # docs pin, so that mode fails until the tag is pushed (run it after a bump
 # merges and is tagged; on a bump branch pass the tag instead).
 #
-# Run BEFORE tagging, with the tag you intend to cut: `just release-check v0.63.1`
+# Run BEFORE tagging, with the tag you intend to cut: `just release-check v0.64.0`
 release-check tag="":
     ./scripts/check-release-pins.sh {{ tag }}
 

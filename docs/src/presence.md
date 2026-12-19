@@ -11,7 +11,7 @@ that the flag gated only one `pub use`.
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1" }
+onrush = { version = "=0.64.0" }
 ```
 
 Presence uses the `PubSub` of the app and nothing else. It has no iroh and no cluster dependency. This is why it needs no feature. Presence spans nodes when you also enable `cluster`, but presence never requires it. If you do not use the umbrella crate, you can depend

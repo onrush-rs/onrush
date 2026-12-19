@@ -31,7 +31,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.63.1"
+version = "0.64.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
@@ -159,28 +159,28 @@ n0-future = "0.3"
 # deliberate dev-dependency cycle — Cargo supports it precisely for this case
 # (see topcoat-core's identical dev-dependency on `topcoat` in the reference
 # implementation); it never reaches a normal `[dependencies]` edge.
-onrush = { path = "crates/onrush", version = "0.63.1" }
-onrush-core = { path = "crates/onrush-core", version = "0.63.1" }
-onrush-orm = { path = "crates/onrush-orm", version = "0.63.1" }
-onrush-pubsub = { path = "crates/onrush-pubsub", version = "0.63.1" }
-onrush-view = { path = "crates/onrush-view", version = "0.63.1" }
-onrush-web = { path = "crates/onrush-web", version = "0.63.1" }
-onrush-live = { path = "crates/onrush-live", version = "0.63.1" }
-onrush-json = { path = "crates/onrush-json", version = "0.63.1" }
-onrush-admin = { path = "crates/onrush-admin", version = "0.63.1" }
-onrush-mcp = { path = "crates/onrush-mcp", version = "0.63.1" }
-onrush-webmcp = { path = "crates/onrush-webmcp", version = "0.63.1" }
-onrush-auth = { path = "crates/onrush-auth", version = "0.63.1" }
-onrush-i18n = { path = "crates/onrush-i18n", version = "0.63.1" }
-onrush-mailer = { path = "crates/onrush-mailer", version = "0.63.1" }
-onrush-jobs = { path = "crates/onrush-jobs", version = "0.63.1" }
-onrush-macros = { path = "crates/onrush-macros", version = "0.63.1" }
-onrush-introspect = { path = "crates/onrush-introspect", version = "0.63.1" }
-onrush-storage-cloud = { path = "crates/onrush-storage-cloud", version = "0.63.1" }
-onrush-cluster = { path = "crates/onrush-cluster", version = "0.63.1" }
-onrush-presence = { path = "crates/onrush-presence", version = "0.63.1" }
-onrush-channels = { path = "crates/onrush-channels", version = "0.63.1" }
-onrush-test = { path = "crates/onrush-test", version = "0.63.1" }
+onrush = { path = "crates/onrush", version = "0.64.0" }
+onrush-core = { path = "crates/onrush-core", version = "0.64.0" }
+onrush-orm = { path = "crates/onrush-orm", version = "0.64.0" }
+onrush-pubsub = { path = "crates/onrush-pubsub", version = "0.64.0" }
+onrush-view = { path = "crates/onrush-view", version = "0.64.0" }
+onrush-web = { path = "crates/onrush-web", version = "0.64.0" }
+onrush-live = { path = "crates/onrush-live", version = "0.64.0" }
+onrush-json = { path = "crates/onrush-json", version = "0.64.0" }
+onrush-admin = { path = "crates/onrush-admin", version = "0.64.0" }
+onrush-mcp = { path = "crates/onrush-mcp", version = "0.64.0" }
+onrush-webmcp = { path = "crates/onrush-webmcp", version = "0.64.0" }
+onrush-auth = { path = "crates/onrush-auth", version = "0.64.0" }
+onrush-i18n = { path = "crates/onrush-i18n", version = "0.64.0" }
+onrush-mailer = { path = "crates/onrush-mailer", version = "0.64.0" }
+onrush-jobs = { path = "crates/onrush-jobs", version = "0.64.0" }
+onrush-macros = { path = "crates/onrush-macros", version = "0.64.0" }
+onrush-introspect = { path = "crates/onrush-introspect", version = "0.64.0" }
+onrush-storage-cloud = { path = "crates/onrush-storage-cloud", version = "0.64.0" }
+onrush-cluster = { path = "crates/onrush-cluster", version = "0.64.0" }
+onrush-presence = { path = "crates/onrush-presence", version = "0.64.0" }
+onrush-channels = { path = "crates/onrush-channels", version = "0.64.0" }
+onrush-test = { path = "crates/onrush-test", version = "0.64.0" }
 
 [profile.release]
 lto = "thin"

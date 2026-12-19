@@ -100,7 +100,7 @@ it asserts the tag matches the CLI version, plus
 every version entry, doc pin and changelog section a bump has to move with it:
 
 ```sh
-just release-check v0.63.1
+just release-check v0.64.0
 ```
 
 `release-guard.yml` runs the same script when a `v*` tag is pushed, and also
@@ -213,7 +213,7 @@ section in `AGENTS.md` for the doctest setup.
    to the tagged docs. Publish from the verified tag and check the Latest label.
 
    ```sh
-   gh release create v0.63.1 --verify-tag --latest --title "Onrush 0.63.1" --notes-file "$notes"
+   gh release create v0.64.0 --verify-tag --latest --title "Onrush 0.64.0" --notes-file "$notes"
    gh release view --json tagName,url
    ```
 

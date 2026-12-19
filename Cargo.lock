@@ -629,7 +629,7 @@ dependencies = [
 
 [[package]]
 name = "bench-resources"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "onrush",
  "serde_json",
@@ -767,7 +767,7 @@ dependencies = [
 
 [[package]]
 name = "blog"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "futures-util",
  "onrush",
@@ -1454,7 +1454,7 @@ dependencies = [
 
 [[package]]
 name = "depth-guard"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "onrush",
  "onrush-test",
@@ -4623,7 +4623,7 @@ dependencies = [
 
 [[package]]
 name = "onrush"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "base64 0.23.0",
@@ -4667,7 +4667,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-admin"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4692,7 +4692,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-auth"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -4726,7 +4726,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-channels"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4744,7 +4744,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-cli"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "base64 0.23.0",
  "fluent-syntax",
@@ -4774,7 +4774,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-cluster"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "hmac",
  "iroh",
@@ -4793,7 +4793,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-core"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -4820,7 +4820,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-i18n"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "axum",
  "fluent-templates",
@@ -4836,7 +4836,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-introspect"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "axum",
  "futures-util",
@@ -4859,7 +4859,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-jobs"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "axum",
  "jiff",
@@ -4879,7 +4879,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-json"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4898,7 +4898,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-live"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4922,7 +4922,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-macros"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "onrush-auth",
  "onrush-core",
@@ -4943,7 +4943,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-mailer"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4971,7 +4971,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-mcp"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -5005,7 +5005,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-orm"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "anyhow",
  "inventory",
@@ -5028,7 +5028,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-presence"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "onrush-pubsub",
  "rand 0.10.2",
@@ -5041,7 +5041,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-pubsub"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "tokio",
  "tracing",
@@ -5049,7 +5049,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-storage-cloud"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "object_store",
@@ -5063,7 +5063,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-test"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "axum",
  "base64 0.23.0",
@@ -5086,7 +5086,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-view"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "axum",
  "brotli",
@@ -5113,7 +5113,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-web"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -5152,7 +5152,7 @@ dependencies = [
 
 [[package]]
 name = "onrush-webmcp"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "axum",
  "onrush-mcp",
@@ -6647,7 +6647,7 @@ checksum = "8ee5873ec9cce0195efcb7a4e9507a04cd49aec9c83d0389df45b1ef7ba2e649"
 
 [[package]]
 name = "site"
-version = "0.63.1"
+version = "0.64.0"
 dependencies = [
  "onrush",
  "onrush-test",

@@ -44,7 +44,9 @@ pub mod input;
 pub mod invariant;
 pub mod report;
 pub use batch::{BatchRelation, Groups, RelatedGroups, RelatedOrder, Through};
-pub use diagnostics::{RepeatedRead, diagnose_reads};
+pub use diagnostics::{
+    IndexAdvice, IndexSuggestion, OverlappingIndex, RepeatedRead, diagnose_reads,
+};
 mod many;
 mod nested;
 pub use nested::NestedEdit;

@@ -41,6 +41,7 @@ async fn rpc(app: &axum::Router, body: Value) -> Value {
     let mut req = Request::builder()
         .method("POST")
         .uri("/mcp")
+        .header("host", "localhost")
         .header("content-type", "application/json");
     for (name, value) in onrush_mcp::standard_headers(&body) {
         req = req.header(name, value);
@@ -137,6 +138,8 @@ async fn lists_tools_and_resources() {
             "list_routes",
             "list_tables",
             "execute_sql",
+            "index_advice",
+            "explain_query",
             "get_logs",
             "get_metrics",
             "app_info",
@@ -463,4 +466,36 @@ async fn metrics_can_read_a_bounded_history_from_the_running_service() {
     }
     stop.send(()).unwrap();
     server.await.unwrap().unwrap();
+}
+
+#[tokio::test]
+async fn index_tools_are_development_only_and_explain_one_select() {
+    let state = state_with_notes(1).await;
+    let query = "SELECT body FROM notes WHERE body = 'example'";
+    let other = app_for(state.clone(), true);
+    for tool in [
+        call("index_advice", json!({})),
+        call("explain_query", json!({"query":query})),
+    ] {
+        assert_eq!(rpc(&other, tool).await["result"]["isError"], true);
+    }
+    let mut config = Config::for_test();
+    config.environment = onrush_core::Environment::Development;
+    let app = app_for(
+        AppState::new(&config, state.repo().clone(), PubSub::new()),
+        false,
+    );
+    let advice = ok_content(&rpc(&app, call("index_advice", json!({}))).await);
+    assert_eq!(advice["suggestions"], json!([]));
+    let plan = ok_content(&rpc(&app, call("explain_query", json!({"query":query}))).await);
+    assert!(plan["rows"].to_string().contains("SCAN notes"), "{plan}");
+    for sql in [
+        "EXPLAIN ANALYZE SELECT 1",
+        "SELECT 1; SELECT 2",
+        "DELETE FROM notes",
+        "PRAGMA table_info(notes)",
+    ] {
+        let response = rpc(&app, call("explain_query", json!({"query":sql}))).await;
+        assert_eq!(response["result"]["isError"], true, "{sql}");
+    }
 }

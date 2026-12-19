@@ -43,6 +43,8 @@ pub struct Field {
     /// Empty (no braces, or an explicit `{}`) means "use the generator's default":
     /// `required` on every non-bool field.
     pub constraints: Vec<FieldConstraint>,
+    /// Ordinary indexes starting at this column, including the column itself.
+    pub indexes: Vec<Vec<String>>,
     /// Present when the token was `name:references` (alias `belongs_to`): the
     /// relation this FK column belongs to.
     pub reference: Option<Reference>,
@@ -371,8 +373,16 @@ pub fn parse_field_for(token: &str, id: IdKind) -> Result<Field, String> {
         Some(_) => format!("{name}_id"),
         None => name,
     };
+    // Index hints must not change the default validation or nullability.
+    let mut constraints = constraints;
+    let mut indexes = Vec::new();
+    if let Some(i) = constraints.iter().position(|c| c.key == "index") {
+        constraints.remove(i);
+        indexes.push(vec![name.clone()]);
+    }
     Ok(Field {
         name,
+        indexes,
         rust_type,
         constraints,
         reference,
@@ -386,8 +396,7 @@ pub fn parse_field_for(token: &str, id: IdKind) -> Result<Field, String> {
 /// The `{…}` constraint vocabulary. Kept in lockstep with the macro's
 /// `FIELD_ATTRS` list (crates/onrush-macros) — `gen resource` accepts exactly what
 /// the derive does (pinned by `constraint_keys_match_the_derives_field_attrs`) —
-/// plus `unique`, which maps to Toasty's `#[unique]` attribute rather than a
-/// `#[rush(...)]` one.
+/// plus Toasty's `unique` and `index` attributes.
 const CONSTRAINT_KEYS: &[&str] = &[
     "required",
     "min_length",
@@ -408,6 +417,7 @@ const CONSTRAINT_KEYS: &[&str] = &[
     "attachment",
     "default",
     "unique",
+    "index",
     "scale",
     "label",
     "title",
@@ -1603,6 +1613,62 @@ pub fn parse_fields_for(tokens: &[String], id: IdKind) -> Result<Vec<Field>, Str
     Ok(fields)
 }
 
+/// Validate against the generated column names before writing any files.
+pub(crate) fn add_indexes(fields: &mut [Field], specs: &[String]) -> Result<(), String> {
+    for spec in specs {
+        let mut columns = Vec::new();
+        for name in spec.split(',').map(str::trim) {
+            if !fields.iter().any(|f| f.name == name && !f.attachment) {
+                return Err(format!(
+                    "--index needs a stored column in this resource, got {name:?}. For a reference use its _id column."
+                ));
+            }
+            if columns.iter().any(|c| c == name) {
+                return Err(format!("repeated column {name:?} in --index {spec}"));
+            }
+            columns.push(name.to_owned());
+        }
+        let first = fields.iter_mut().find(|f| f.name == columns[0]).unwrap();
+        if first.indexes.contains(&columns) {
+            return Err(format!("duplicate index on {spec}"));
+        }
+        first.indexes.push(columns);
+    }
+    // A longer index can serve a lookup on its leading columns. Keep unique
+    // constraints even when an ordinary index has the same prefix.
+    let unique: Vec<_> = fields
+        .iter()
+        .filter_map(|field| {
+            let c = field
+                .constraints
+                .iter()
+                .find(|c| matches!(c.key, "unique" | "sequence"))?;
+            let mut columns = Vec::new();
+            if let Some(scope) = &c.literal {
+                columns.push(scope.clone());
+            }
+            columns.push(field.name.clone());
+            Some(columns)
+        })
+        .collect();
+    for field in fields.iter() {
+        for cols in &field.indexes {
+            let covered = field
+                .indexes
+                .iter()
+                .any(|other| other.len() > cols.len() && other.starts_with(cols))
+                || unique.iter().any(|index| index.starts_with(cols));
+            if covered {
+                return Err(format!(
+                    "index on ({}) is already covered by another index. Drop the shorter ordinary index.",
+                    cols.join(", ")
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn unique_scope<'a>(field: &'a Field, key: &str) -> Option<&'a str> {
     field
         .constraints
@@ -1795,18 +1861,23 @@ pub(crate) fn model_source(
         })
         .collect();
     for f in fields {
-        if f.reference.is_some() && !pairs.iter().any(|(scope, _)| *scope == f.name) {
-            // The FK column must be indexed: Toasty requires a covering index on the
-            // child's FK for the parent's #[has_many] side to be valid.
+        let unique = f
+            .constraints
+            .iter()
+            .any(|c| matches!(c.key, "sequence" | "unique") && c.literal.is_none());
+        if f.indexes.iter().any(|cols| cols.len() == 1)
+            || (f.reference.is_some()
+                && f.indexes.is_empty()
+                && !unique
+                && !pairs.iter().any(|(scope, _)| *scope == f.name))
+        {
+            // A reference needs a leading index for the parent's #[has_many].
             struct_fields.push_str("    #[index]\n");
         }
         // `unique` is Toasty's own attribute, so it renders as its own line;
         // everything else goes inside one `#[rush(...)]`.
         // An unscoped `sequence` needs the unique index too (the derive refuses it without one).
-        if f.constraints
-            .iter()
-            .any(|c| matches!(c.key, "sequence" | "unique") && c.literal.is_none())
-        {
+        if unique {
             struct_fields.push_str("    #[unique]\n");
         }
         let mut attrs: Vec<String> = if f.constraints.is_empty() {
@@ -1879,12 +1950,19 @@ pub(crate) fn model_source(
         }
     }
 
-    let mut struct_unique: String = pairs
+    let mut struct_indexes: String = pairs
         .iter()
         .map(|(scope, name)| format!("#[unique({scope}, {name})]\n"))
         .collect();
+    for columns in fields
+        .iter()
+        .flat_map(|f| &f.indexes)
+        .filter(|cols| cols.len() > 1)
+    {
+        struct_indexes.push_str(&format!("#[index({})]\n", columns.join(", ")));
+    }
     if let Some((a, b)) = pair {
-        struct_unique.push_str(&format!("#[unique({a}, {b})]\n"));
+        struct_indexes.push_str(&format!("#[unique({a}, {b})]\n"));
     }
     // `use` lines for each referenced parent model (deduplicated, input order).
     let mut parent_uses = String::new();
@@ -1917,7 +1995,7 @@ pub(crate) fn model_source(
 // (redacting any `#[rush(private)]` field), so don't derive those yourself. The key
 // is spelled out so it is visible; leave it off and a uuid key is inserted for you.
 #[onrush::resource]
-{struct_unique}pub struct {struct_name} {{
+{struct_indexes}pub struct {struct_name} {{
 {struct_fields}}}
 "#
     )
@@ -5160,6 +5238,8 @@ fn scaffold_files(
                  For internal storage, run `rush gen resource AuditEntry --model-only 'staff_id:int?{{readonly}}'`.\n\
                  This registers a model without HTTP routes. Use `rush gen form Period month:month`\n\
                  for a separate month input. Build test inputs with `Params::from_pairs`.\n\n\
+                 Use `'status:string{{index}}'` for a lookup or `--index venue_id,status` for a pair.\n\
+                 In development, use `index_advice` and `explain_query` to check slow reads.\n\n\
                  To make two columns unique together, use `unique(scope=column)` on one field.\n\
                  For example, `room:string 'slot:int{{required,unique(scope=room)}}'` allows the\n\
                  same slot in different rooms. A duplicate pair returns 409.\n\n\
@@ -5452,7 +5532,7 @@ mod tests {
     /// The lockstep guard the constraint-vocabulary comment promises: everything
     /// the derive's `#[rush(...)]` accepts, `gen resource` accepts — read straight
     /// out of the macro's source so the two lists cannot drift silently — and the
-    /// CLI's only extra is `unique` (Toasty's own attribute).
+    /// CLI extras are `unique` and `index` (Toasty's own attribute).
     #[test]
     fn actor_controller_scopes_every_data_path() {
         let fields = [
@@ -5515,7 +5595,7 @@ mod tests {
             .collect();
         assert_eq!(
             extras,
-            vec![&"unique"],
+            vec![&"unique", &"index"],
             "unexpected CLI-only constraint keys"
         );
         // Every removed spelling points at a canonical key both sides list, and the

@@ -543,7 +543,7 @@ const I64_PINS: &[(&str, &str)] = &[
     ),
     (
         "new:pin_app/AGENTS.md",
-        "789d5866485caebb1e90930615ebf516212b0888164d6b1ee1f38b6e200acabf",
+        "b2263eb72768f1c0fbbad3a0e60d4dfd5414dd2502da445d67e3576d646b482e",
     ),
     (
         "resource-post:src/resources/post.rs",
@@ -583,7 +583,7 @@ const I64_PINS: &[(&str, &str)] = &[
     ),
     (
         "new:pin_app/README.md",
-        "90b4caff7fb3f3122f3925374b3955547ee3a5509c238415ae88ba8947e86540",
+        "bcaa86c1550262975f981a8831d6533362d2f3c15e07f46e979409f0d96195aa",
     ),
     (
         "new:pin_app/Dockerfile",

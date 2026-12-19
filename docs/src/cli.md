@@ -263,6 +263,7 @@ The keys are the field vocabulary of the derive that the generator accepts. The 
 - `readonly`: a column that the server sets. It stays out of the forms and the generated tests. It takes every rule that checks a value, because the server `put` is checked: `one_of`, `min_length`, `max_length`, `min`, `max`, `email`, `url` and `scale` (0.30). Example: `status:string{readonly,one_of=open/closed}`. It cannot combine with `required` (a client never sends the field), `private`, `actor`, a timestamp or `soft_delete`. It also combines with a `datetime` or `decimal` type: `paid_at:datetime{readonly}`. The generated failing-input test skips a readonly field.
 - `private`: the generator emits it as `Option<T>`. onrush never casts it from a form and never gives it a default, so server code `put`s it.
 - `actor`: the i64 or uuid owner column
+- `index` adds a lookup index. Use `'status:string{index}'` or repeat `--index venue_id,status` for a composite index. Use the generated column name for a reference. An index alone keeps the field's default validation. See [Choosing indexes](indexes.md).
 - `unique` enforces one value across the entire table. Use `unique(scope=column)` to make a pair unique. For example, `rush gen resource Reservation room:string 'slot:int{required,unique(scope=room)}'` emits `#[unique(room, slot)]`. Two rooms may use the same slot. A conflict on insert or update returns HTTP 409. Both columns must be non-null. Use the column name (`user_id` for `user:references{actor}`). The scope may come before or after the value. Unlike `sequence`, this leaves a submitted value writable.
 - `created_at`, `updated_at`
 - `soft_delete`: the generator emits it as `Option<i64>`
@@ -1413,10 +1414,11 @@ FIELD TYPES:
     attachment               → TEXT / Option<String> blob storage key (#[rush(attachment)], set by the upload helper)
     references | belongs_to  → an indexed FK column of the parent's key type (read from src/resources/<parent>.rs; with no parent file, the app's id type: uuid by default, or `[package.metadata.onrush] id`) + a Toasty #[belongs_to] (post:references → post_id + a relation to Post)
 
-FIELD CONSTRAINTS (optional {…} suffix, replaces the default `required`):
+FIELD CONSTRAINTS (optional {…} suffix, replaces the default `required` except for `index` alone):
     title:string{required,min_length=3,max_length=100}   price:float{min=0}   bio:text{private}
-    Keys: required, min_length=N, max_length=N, min=N, max=N, email, url, readonly, private, actor, created_at, updated_at, soft_delete, datetime, decimal, default=V, unique, scale=N, label, title=Name, one_of=a/b/c, hide=index/show/form, sequence
+    Keys: required, min_length=N, max_length=N, min=N, max=N, email, url, readonly, private, actor, created_at, updated_at, soft_delete, datetime, decimal, default=V, unique, index, scale=N, label, title=Name, one_of=a/b/c, hide=index/show/form, sequence
     Optional: `note:string?` (an Option<String>, never required), `count:int?` and `paid_at:datetime?` (Option<i64>), `customer:references?` (a nullable key).
+    Use `status:string{index}` or repeat --index venue_id,status for ordinary indexes.
     Use `slot:int{required,unique(scope=room)}` to make a slot unique per room.
     Sequence: `number:int{sequence}` or `number:int{sequence(scope=shop_id)}` (the server numbers each row).
     Lifecycle: a bare `created_at` or `updated_at` is the epoch-seconds column that the server stamps.

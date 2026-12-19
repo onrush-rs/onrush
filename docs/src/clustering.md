@@ -30,7 +30,7 @@ Clustering pulls in the iroh dependency tree, so it is opt-in. Enable the `clust
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["cluster"] }
+onrush = { version = "=0.64.0", features = ["cluster"] }
 ```
 
 The feature re-exports the crate as `onrush::cluster`. An app that does not enable the feature has no iroh dependency. `onrush-web` also has none: iroh enters only through this feature, in the application crate. If you do not use the umbrella crate, you can depend on `onrush-cluster` directly.

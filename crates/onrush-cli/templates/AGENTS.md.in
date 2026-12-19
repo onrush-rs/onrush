@@ -87,7 +87,8 @@ the same build as `rush assets digest`. Keep old versions until old pages have e
   with `conn.parent()`, members read `conn.child_record(Comment::POST_ID, &post)`, and the foreign
   key is `readonly`.
 - Field constraints: append `{…}` to a field — `title:string{required,max_length=100}`,
-  `price:float{min=0}`, `bio:text{private}` (keys: __CONSTRAINT_KEYS__). Explicit constraints *replace* the default `required`.
+  `price:float{min=0}`, `bio:text{private}` (keys: __CONSTRAINT_KEYS__). Explicit constraints replace the default `required` except for `index` alone.
+  Use `'status:string{index}'` or `--index venue_id,status` for lookups. Review slow reads with `index_advice` and `explain_query` in development.
   `customer:references?` is a nullable key (derived pages only). `number:int{sequence}` is a number that the server assigns.
   `slot:int{required,unique(scope=room)}` writes `#[unique(room, slot)]`. A duplicate pair returns 409.
 - Customize error pages in `templates/errors/` (`404.html`, or `{status}.html`; `default.html` is the fallback).

@@ -86,6 +86,8 @@ opt-in `introspect-jobs` feature):
 | `describe_resource` | Full schema for one resource (fields, constraints, relationships, identities, actions, private columns) |
 | `list_routes` | The HTTP routes onrush generated (controllers, JSON API, MCP, observability) |
 | `list_tables` | Database tables and views — backend-aware: `sqlite_master` on SQLite, `information_schema` on PostgreSQL |
+| `index_advice` | Review repeated slow equality lookups and overlapping declared indexes in development |
+| `explain_query` | Estimate a single SELECT plan in development. See [Choosing indexes](indexes.md) |
 | `execute_sql` | Run a **read-only** query against the app's own DB connection |
 | `get_logs` | Recent in-memory log events (filterable by level) |
 | `get_metrics` | Request metrics, Prometheus text, configured alerts and optional [historical samples](#keep-history-across-restarts) |
@@ -99,7 +101,7 @@ Enable the `introspect-jobs` cargo feature. It is off by default, so `onrush-int
 does not pull in the jobs crate for apps without background work:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["introspect", "introspect-jobs"] }
+onrush = { version = "=0.64.0", features = ["introspect", "introspect-jobs"] }
 ```
 
 One call returns these items:
@@ -298,7 +300,7 @@ The baseline has few dependencies (Prometheus scrape and `tracing` logs). For OT
 and W3C distributed-trace propagation, enable the `otel` feature on the umbrella crate:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["otel"] }
+onrush = { version = "=0.64.0", features = ["otel"] }
 ```
 
 Then set `OTEL_EXPORTER_OTLP_ENDPOINT` (and optionally `OTEL_SERVICE_NAME`). `tracing` spans

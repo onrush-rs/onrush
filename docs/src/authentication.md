@@ -988,7 +988,7 @@ feature and use the pieces directly:
 
 ```toml
 [dependencies]
-onrush = { version = "=0.63.1", features = ["auth"] }
+onrush = { version = "=0.64.0", features = ["auth"] }
 ```
 
 ### `AuthUser`

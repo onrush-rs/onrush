@@ -32,7 +32,7 @@ Azure code bitrot behind a `#[cfg]` that nobody compiled.
 [dependencies]
 # This crate first ships in v0.5.0; any earlier tag predates it and will fail
 # to resolve.
-onrush = { version = "=0.63.1", features = ["storage-cloud"] }
+onrush = { version = "=0.64.0", features = ["storage-cloud"] }
 ```
 
 ## S3 quickstart

@@ -43,14 +43,14 @@ postgres = ["onrush/postgres"]
 #
 # An extension's own opt-ins forward as `<extension>-<flag>`, e.g. `mailer-smtp`,
 # `auth-passkeys`, `i18n-error-pages`.
-onrush = { version = "=0.63.1", features = ["introspect", "dev-agent"] }
+onrush = { version = "=0.64.0", features = ["introspect", "dev-agent"] }
 tokio = { version = "1", features = ["full"] }
 # `#[derive(toasty::Model)]` resolves through the prelude, so there's no direct toasty
 # dependency; views are authored as HTML templates under `templates/`.
 
 [dev-dependencies]
 # In-memory request tests with cookies + CSRF handled for you (see tests/web.rs).
-onrush-test = { version = "=0.63.1" }
+onrush-test = { version = "=0.64.0" }
 
 # What `rush gen` follows for new resources, auth and jobs (`--id uuid|i64` on a
 # command overrides `id`). Ids are opaque strings in URLs, JSON and MCP.
@@ -137,7 +137,7 @@ Each extension is its own crate. An app pays only for what it uses. You never na
 To turn on the JSON API and background jobs, make one edit:
 
 ```toml
-onrush = { version = "=0.63.1", features = ["introspect", "json", "jobs"] }
+onrush = { version = "=0.64.0", features = ["introspect", "json", "jobs"] }
 ```
 
 `rush gen auth`, `rush gen mailer`, `rush gen job`, `rush gen mcp` and `rush gen resource --json` each extend that features list for you. If a command cannot edit the manifest safely, it prints the line to add.
@@ -188,5 +188,5 @@ Add the feature to the `onrush` entry that `rush new` wrote. For example,
 to enable JSON in a new app, keep the existing version and features.
 
 ```toml
-onrush = { version = "=0.63.1", features = ["introspect", "dev-agent", "json"] }
+onrush = { version = "=0.64.0", features = ["introspect", "dev-agent", "json"] }
 ```

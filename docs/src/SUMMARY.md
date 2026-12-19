@@ -22,6 +22,7 @@
 
 - [Core Concepts](core-concepts.md)
 - [Resources & the ORM](resources-orm.md)
+- [Choosing indexes](indexes.md)
 - [Relationships](relationships.md)
 - [Datasets and reports](reports.md)
 - [Transactions](transactions.md)

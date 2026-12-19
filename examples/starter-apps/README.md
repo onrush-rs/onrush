@@ -32,6 +32,10 @@ Each test uses the [same second browser](second_browser.rs) to check isolation.
 | [Probes](probes.rs) | `POST /probe`, `GET /status` | [Record a failure](probes_test.rs) and see one event. The same account cannot reuse a sample ID. Another account can. The panels show failed checks and readings above 500 ms. |
 | Bookings | None | [Reserve and cancel](bookings_test.rs) through `/reservations`. A second account can reserve the same slot elsewhere, but cannot take the occupied room until the first account cancels. |
 
+Press uses `--index user_id,published` for each author's draft queue.
+Probes uses `'host:string{required,index}'` for exact host lookups.
+See [Choosing indexes](../../docs/src/indexes.md) to check a query plan.
+
 The probe threshold is a choice in this app. The example uses a local event
 after a successful insert on `/probe`. Ordinary CRUD writes through `/readings`
 do not emit it. Use a job when delivery must survive a restart.
