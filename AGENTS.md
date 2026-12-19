@@ -178,6 +178,7 @@ The repo verbs are deliberately **not** renamed. `find`/`all` would name one rea
   - Aggregates: `sum`/`avg`/`min`/`max`/`group_count`, and `group_sum`/`group_avg`/`group_min`/`group_max(key, value)` (one `GROUP BY` column; `None` means no value). A `Decimal` aggregate has the same text on both backends: `scale = N` pads to `N` places (an `avg` keeps more), no `scale` gives the shortest form.
   - `.paginate(page, per_page)` (1-based) returns `Page<T>`. `.offset(n)` requires `.limit(m)`.
   - There is no HAVING, no second group column and no computed key. Drop to Toasty with `repo.db()`.
+- **Indexes**. Use `#[index]` on a field or `#[index(venue_id, day)]` on the struct. Generate them with `'status:string{index}'` or `--index venue_id,day`. Review `index_advice` and `explain_query` in development. See [Choosing indexes](docs/src/indexes.md).
 - **Relationships (declare BOTH sides)**:
   - The child has `#[index] post_id: Uuid` (the key type of the parent) and `#[belongs_to(key = post_id, references = id)] post: BelongsTo<Post>`.
   - The parent has `#[has_many] comments: HasMany<Comment>`. These are prelude aliases for the `Deferred` of Toasty. A nullable relation is `BelongsTo<Option<T>>`.

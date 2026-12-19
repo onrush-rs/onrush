@@ -1019,8 +1019,13 @@ impl<'a, R: Resource> Query<'a, R> {
         };
         let sqlite = self.target.sqlite();
         let (mut conn, _) = self.target.open().await?;
-        crate::diagnostics::record::<R>("select", &spec.filters);
-        run_select::<R>(conn.exec(), sqlite, &spec).await
+        let start = crate::diagnostics::record::<R>("select", &spec.filters);
+        let result = run_select::<R>(conn.exec(), sqlite, &spec).await;
+        drop(conn);
+        if let (Ok(_), Some(start), Target::Pool(repo)) = (&result, start, &self.target) {
+            repo.observe_read::<R>(&spec.filters, start.elapsed());
+        }
+        result
     }
 
     async fn run_count(&mut self, spec: QuerySpec) -> Result<u64> {
@@ -1029,8 +1034,13 @@ impl<'a, R: Resource> Query<'a, R> {
         };
         let sqlite = self.target.sqlite();
         let (mut conn, _) = self.target.open().await?;
-        crate::diagnostics::record::<R>("count", &spec.filters);
-        run_count::<R>(conn.exec(), sqlite, &spec).await
+        let start = crate::diagnostics::record::<R>("count", &spec.filters);
+        let result = run_count::<R>(conn.exec(), sqlite, &spec).await;
+        drop(conn);
+        if let (Ok(_), Some(start), Target::Pool(repo)) = (&result, start, &self.target) {
+            repo.observe_read::<R>(&spec.filters, start.elapsed());
+        }
+        result
     }
 
     /// Execute with `LIMIT 1` and return the first matching row, if any. Overrides a

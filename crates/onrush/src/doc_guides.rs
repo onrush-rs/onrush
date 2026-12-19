@@ -12,6 +12,9 @@
 #[doc = include_str!("../../../docs/src/transactions.md")]
 pub struct TransactionsGuide;
 
+#[doc = include_str!("../../../docs/src/indexes.md")]
+pub struct IndexesGuide;
+
 #[doc = include_str!("../../../docs/src/relationships.md")]
 pub struct RelationshipsGuide;
 

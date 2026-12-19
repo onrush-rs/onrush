@@ -123,7 +123,8 @@ Run `just try-apps` from this checkout to test a draft queue, a monitoring
 dashboard and room bookings on SQLite. The [examples](examples/starter-apps)
 show the code each app adds and how to keep a copy. For a database rule like
 one booking per room and slot, `room:string 'slot:int{required,unique(scope=room)}'`
-generates `#[unique(room, slot)]`.
+generates `#[unique(room, slot)]`. For ordinary lookups use `'status:string{index}'`
+or `--index room,slot`. See [Choosing indexes](docs/src/indexes.md).
 
 ## Internal models and custom forms
 

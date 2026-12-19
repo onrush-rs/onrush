@@ -51,6 +51,7 @@ The generator also adds a route to `src/lib.rs` and a test in `tests/notes_crud.
 | Give two editors separate draft queues | [Publishing, monitoring and booking examples](examples/starter-apps/README.md) |
 | Preview a correction and keep its history | [Editor tutorial](docs/src/tutorial/editor-review.md) |
 | Add nested resources and many-to-many links | [Relationships](docs/src/relationships.md) |
+| Tune slow database lookups | [Declare indexes and check query plans](docs/src/indexes.md) |
 | Share one resource across HTTP and agent tools | [JSON API](docs/src/json-api.md) and [MCP](docs/src/mcp.md) |
 | Detect unusual behavior and notify an operator | [Observability](docs/src/introspection-observability.md) |
 

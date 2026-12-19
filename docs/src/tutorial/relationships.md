@@ -62,6 +62,11 @@ pub struct Comment {
 
 This is the **child** side. The child row holds the FK.
 
+To see how SQLite finds a post’s comments, ask the development agent to run
+`explain_query` with `SELECT id FROM comments WHERE post_id = zeroblob(16)`.
+This uses a synthetic UUID. The generated index already covers this lookup. See
+[Choosing indexes](../indexes.md) for composite keys and migrations.
+
 ## Wire it in — and tell `Post` about its comments
 
 `src/lib.rs` needs no change for the model. The repo builder in `connect_repo` calls

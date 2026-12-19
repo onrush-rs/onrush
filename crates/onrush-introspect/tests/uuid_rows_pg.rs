@@ -100,6 +100,14 @@ async fn a_native_uuid_shows_as_text_and_bytea_stays_redacted_on_postgres() {
         "INSERT INTO ur_tokens (id, digest) VALUES ('0190f3b0-7c41-7a52-8f4e-3b1c2d4e5f60'::uuid, decode('000102030405060708090a0b0c0d0e0f', 'hex'))",
     )
     .await;
+    let mut config = Config::for_test();
+    config.environment = onrush_core::Environment::Development;
+    let state = AppState::new(&config, repo.clone(), PubSub::new());
+    let plan =
+        onrush_introspect::explain_query(&state, "SELECT id FROM ur_docs WHERE title = 'hello'")
+            .await
+            .unwrap();
+    assert!(plan["rows"].to_string().contains("ur_docs"), "{plan}");
     let state = AppState::new(&Config::for_test(), repo.clone(), PubSub::new());
     let app = IntrospectServer::new()
         .allow_in_production()

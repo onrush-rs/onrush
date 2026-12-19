@@ -12,6 +12,7 @@
 //! - **`list_routes`** — the HTTP routes onrush generated (controllers, JSON, MCP, observability).
 //! - **`list_tables`** — the database tables (SQLite).
 //! - **`execute_sql`** — run a **read-only** query against the app's own database connection.
+//! - **`index_advice` / `explain_query`** — review slow reads, overlapping indexes and estimated plans in development.
 //! - **`get_logs`** — the recent in-memory log buffer ([`onrush_core::logging::recent_logs`]).
 //! - **`get_metrics`** — request metrics and optional [`onrush_web::alerts`] status.
 //! - **`app_info`** — version, environment, uptime, resource/route counts.
@@ -176,6 +177,31 @@ pub fn tools() -> Vec<ToolDef> {
                 &["query"],
             ),
             |ctx, args| async move { from_result(execute_sql(ctx.state(), &args).await) },
+        ),
+        ToolDef::from_handler(
+            "index_advice",
+            "Review repeated slow equality lookups and overlapping declared indexes. Development only.",
+            none(),
+            |ctx, _| async move {
+                if !ctx.is_dev() {
+                    return from_result(Err(Error::forbidden(
+                        "Index advice requires development mode",
+                    )));
+                }
+                Ok(ToolResult::json(json!(ctx.repo().index_advice())))
+            },
+        ),
+        ToolDef::from_handler(
+            "explain_query",
+            "Estimate the plan of one SELECT without ANALYZE. Use synthetic values. Development only.",
+            obj(
+                json!({"query": {"type": "string", "description": "A single SELECT without EXPLAIN"}}),
+                &["query"],
+            ),
+            |ctx, args| async move {
+                let query = args["query"].as_str().unwrap_or_default();
+                from_result(explain_query(ctx.state(), query).await)
+            },
         ),
         ToolDef::from_handler(
             "get_logs",
@@ -394,6 +420,30 @@ async fn list_tables(state: &AppState) -> Result<Value> {
         }
     };
     run_query(state, sql, 1000).await
+}
+
+/// Get the estimated SQLite or PostgreSQL plan of a SELECT in development.
+/// Use synthetic values because the plan can repeat literals from the statement.
+pub async fn explain_query(state: &AppState, query: &str) -> Result<Value> {
+    if !state.is_dev() {
+        return Err(Error::forbidden("Query plans require development mode"));
+    }
+    ensure_read_only(query)?;
+    if !query
+        .split_whitespace()
+        .next()
+        .is_some_and(|s| s.eq_ignore_ascii_case("select"))
+    {
+        return Err(Error::bad_request(
+            "Expected a single SELECT without EXPLAIN",
+        ));
+    }
+    let prefix = match state.repo().sql_backend() {
+        Ok(onrush_orm::repo::SqlBackend::Sqlite) => "EXPLAIN QUERY PLAN",
+        Ok(onrush_orm::repo::SqlBackend::Postgres) => "EXPLAIN",
+        _ => return Err(Error::bad_request("Unsupported database for query plans")),
+    };
+    run_query(state, &format!("{prefix} {query}"), 1000).await
 }
 
 async fn execute_sql(state: &AppState, args: &Value) -> Result<Value> {

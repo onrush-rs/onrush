@@ -1377,13 +1377,16 @@ fn print_gen_help() {
     print!("{}", generators::field_types_help("    "));
     println!();
     println!("FIELD CONSTRAINTS: append {{…}} to a field to declare its #[rush(...)]");
-    println!("constraints explicitly (replacing the default `required`):");
+    println!("constraints. An index alone keeps the default `required`.");
     println!(
         "    title:string{{required,min_length=3,max_length=100}}  price:float{{min=0}}  bio:text{{private}}"
     );
     println!("Keys: {}", generators::constraint_keys_help());
     println!(
         "Optional: `note:string?` (an Option<String>, never required), `count:int?` and `paid_at:datetime?` (Option<i64>), `customer:references?` (a nullable key)."
+    );
+    println!(
+        "Use `status:string{{index}}` or repeat --index venue_id,status for ordinary indexes."
     );
     println!("Use `slot:int{{required,unique(scope=room)}}` to make a slot unique per room.");
     println!(
@@ -2499,7 +2502,7 @@ fn cmd_gen_resource_at(
 ) -> Result<(), String> {
     if wants_help(args) {
         println!(
-            "usage: rush gen resource <Name> [--model-only | --eject | --controller] [--json] [--nested] [--id uuid|i64] [--dry-run] [field:type{{constraint,…}} ...]"
+            "usage: rush gen resource <Name> [--model-only | --eject | --controller] [--json] [--nested] [--id uuid|i64] [--index col,col] [--dry-run] [field:type{{constraint,…}} ...]"
         );
         println!();
         println!(
@@ -2581,13 +2584,16 @@ fn cmd_gen_resource_at(
         print!("{}", generators::field_types_help("    "));
         println!();
         println!("FIELD CONSTRAINTS: an optional {{…}} suffix declares the field's #[rush(...)]");
-        println!("constraints explicitly, replacing the default `required`:");
+        println!("constraints. An index alone keeps the default `required`.");
         println!(
             "    title:string{{required,min_length=3,max_length=100}}  price:float{{min=0}}  bio:text{{private}}"
         );
         println!("Keys: {}", generators::constraint_keys_help());
         println!(
             "Optional: `note:string?` (an Option<String>, never required), `count:int?` and `paid_at:datetime?` (Option<i64>), `customer:references?` (a nullable key)."
+        );
+        println!(
+            "Use `status:string{{index}}` or repeat --index venue_id,status for ordinary indexes."
         );
         println!("Use `slot:int{{required,unique(scope=room)}}` to make a slot unique per room.");
         println!(
@@ -2667,8 +2673,28 @@ fn cmd_gen_resource_at(
     let (controller_flag, args) = wiring::take_flag(&args, "--controller");
     let (eject, args) = wiring::take_flag(&args, "--eject");
     let (model_only, args) = wiring::take_flag(&args, "--model-only");
+    let mut index_specs = Vec::new();
+    let mut rest = Vec::new();
+    let mut tokens = args.into_iter();
+    while let Some(token) = tokens.next() {
+        if token == "--index" {
+            index_specs.push(
+                tokens
+                    .next()
+                    .ok_or("--index needs columns, e.g. --index venue_id,status")?,
+            );
+        } else if let Some(columns) = token.strip_prefix("--index=") {
+            index_specs.push(columns.to_owned());
+        } else {
+            rest.push(token);
+        }
+    }
+    if draft && !index_specs.is_empty() {
+        return Err("--draft uses a fixed model and takes no --index".into());
+    }
+    let args = rest;
     if model_only && (draft || nested || join || json || controller_flag || eject) {
-        return Err("--model-only takes fields, --id and --dry-run. It cannot be combined with a route or another generator mode.".into());
+        return Err("--model-only takes fields, --id, --index and --dry-run. It cannot be combined with a route or another generator mode.".into());
     }
     if controller_flag && eject {
         return Err(
@@ -2694,7 +2720,7 @@ fn cmd_gen_resource_at(
     let (id_flag, args) = idkind::extract_id_flag(&args)?;
     let args = args.as_slice();
     let name = args.first().ok_or(
-        "usage: rush gen resource <Name> [--model-only | --eject | --controller] [--json] [--nested] [--id uuid|i64] [--dry-run] [field:type ...]",
+        "usage: rush gen resource <Name> [--model-only | --eject | --controller] [--json] [--nested] [--id uuid|i64] [--index col,col] [--dry-run] [field:type ...]",
     )?;
     // The name flows into generated Rust (struct/module/table) via case helpers that don't
     // strip punctuation, so validate it's a plain identifier — no code injection.
@@ -2784,6 +2810,12 @@ impl onrush::orm::StoredDraft for {model} {{
         return write_model(&root, &module, body, " Use update_with_version for edits.");
     }
     let mut fields = generators::parse_fields_for(&args[1..], id)?;
+    generators::add_indexes(&mut fields, &index_specs)?;
+    if join && fields.iter().any(|f| !f.indexes.is_empty()) {
+        return Err(
+            "--join already indexes both keys. Add custom indexes on the generated model.".into(),
+        );
+    }
     for note in generators::lifecycle_notes(&args[1..]) {
         eprintln!("{note}");
     }
@@ -4382,10 +4414,11 @@ COMMANDS:
 
 FIELD TYPES:
 {field_types}
-FIELD CONSTRAINTS (optional {{…}} suffix, replaces the default `required`):
+FIELD CONSTRAINTS (optional {{…}} suffix, replaces the default `required` except for `index` alone):
     title:string{{required,min_length=3,max_length=100}}   price:float{{min=0}}   bio:text{{private}}
     Keys: {constraint_keys}
     Optional: `note:string?` (an Option<String>, never required), `count:int?` and `paid_at:datetime?` (Option<i64>), `customer:references?` (a nullable key).
+    Use `status:string{{index}}` or repeat --index venue_id,status for ordinary indexes.
     Use `slot:int{{required,unique(scope=room)}}` to make a slot unique per room.
     Sequence: `number:int{{sequence}}` or `number:int{{sequence(scope=shop_id)}}` (the server numbers each row).
     Lifecycle: a bare `created_at` or `updated_at` is the epoch-seconds column that the server stamps.
@@ -6911,6 +6944,64 @@ mod tests {
         let (result, out) =
             quiet::capture(|| cmd_gen_resource_at(&args, || Ok(root.to_path_buf())));
         result.map(|()| out)
+    }
+
+    #[test]
+    fn generator_indexes_preserve_validation_and_cover_reference_prefixes() {
+        let root = scaffolded("index-resource");
+        gen_at(&root, &["Venue", "name:string"]).unwrap();
+        gen_at(
+            &root,
+            &[
+                "Report",
+                "venue:references",
+                "status:string{index}",
+                "day:int",
+                "--index",
+                "venue_id, status",
+                "--index=day,venue_id",
+            ],
+        )
+        .unwrap();
+        let model = fs::read_to_string(root.join("src/resources/report.rs")).unwrap();
+        assert!(
+            model
+                .contains("#[index(venue_id, status)]\n#[index(day, venue_id)]\npub struct Report"),
+            "{model}"
+        );
+        assert!(
+            model.contains("#[index]\n    #[rush(required)]\n    pub status: String"),
+            "{model}"
+        );
+        assert_eq!(model.matches("#[index]").count(), 1);
+        gen_at(&root, &["Entry", "--model-only", "label:string?{index}"]).unwrap();
+        let model = fs::read_to_string(root.join("src/resources/entry.rs")).unwrap();
+        assert!(
+            model.contains("#[index]\n    pub label: Option<String>"),
+            "{model}"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn invalid_or_redundant_indexes_fail_before_writing() {
+        let root = scaffolded("invalid-index");
+        for args in [
+            vec!["a:int", "--index"],
+            vec!["a:int", "--index", "a,missing"],
+            vec!["a:int", "--index", "a,"],
+            vec!["a:int", "--index", "a,a"],
+            vec!["a:int{index}", "--index", "a"],
+            vec!["a:int{unique,index}"],
+            vec!["a:int{index}", "b:int", "--index", "a,b"],
+            vec!["a:int", "b:int{unique(scope=a)}", "--index", "a,b"],
+        ] {
+            let args = [&["Report"][..], &args].concat();
+            let err = gen_at(&root, &args).unwrap_err();
+            assert!(err.contains("index"), "{args:?}: {err}");
+            assert!(!root.join("src/resources/report.rs").exists());
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     /// A hand-placed user model, so an `{actor}` reference has a target.

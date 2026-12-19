@@ -484,6 +484,7 @@ impl RepoBuilder {
             write_gate: Arc::new(tokio::sync::Semaphore::new(1)),
             write_wait: self.write_wait.unwrap_or(DEFAULT_WRITE_WAIT),
             nullability_warned: Arc::default(),
+            slow_reads: Arc::default(),
             strict_nullability: !self.lenient_nullability,
             foreign_keys: !self.no_foreign_keys,
             changes: Arc::new(crate::changes::ChangeHub::new(!self.notices_off)),
@@ -533,6 +534,7 @@ impl WritePermit {
 #[derive(Clone)]
 pub struct Repo {
     db: Arc<Db>,
+    pub(crate) slow_reads: Arc<crate::diagnostics::SlowReads>,
     pub(crate) registered: Arc<HashSet<TypeId>>,
     /// Admits one read-write transaction at a time on SQLite (see
     /// [`Repo::transaction_with`]); unused on other backends.
